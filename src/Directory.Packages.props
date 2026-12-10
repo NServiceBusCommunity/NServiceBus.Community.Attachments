@@ -10,6 +10,7 @@
     <PackageVersion Include="Fody" Version="6.9.3" />
     <PackageVersion Include="LocalDb" Version="28.1.1" />
     <PackageVersion Include="MarkdownSnippets.MsBuild" Version="30.0.1" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
     <PackageVersion Include="NServiceBus" Version="10.2.11" />
