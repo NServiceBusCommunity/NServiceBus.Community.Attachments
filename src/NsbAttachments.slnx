@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="../.editorconfig" />
+    <File Path="../.gitattributes" />
+    <File Path="../docs/mdsource/attachments.include.md" />
+    <File Path="../docs/mdsource/fileshare.source.md" />
+    <File Path="../docs/mdsource/sql.source.md" />
+    <File Path="../docs/mdsource/upgrade-v19.source.md" />
+    <File Path="../global.json" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="mdsnippets.json" />
+  </Folder>
+  <Project Path="Attachments.FileShare.Benchmarks/Attachments.FileShare.Benchmarks.csproj" />
+  <Project Path="Attachments.FileShare.Raw/Attachments.FileShare.Raw.csproj" />
+  <Project Path="Attachments.FileShare.Sample/Attachments.FileShare.Sample.csproj" />
+  <Project Path="Attachments.FileShare.Tests/Attachments.FileShare.Tests.csproj" />
+  <Project Path="Attachments.FileShare/Attachments.FileShare.csproj" />
+  <Project Path="Attachments.Sql.Benchmarks/Attachments.Sql.Benchmarks.csproj" />
+  <Project Path="Attachments.Sql.Raw/Attachments.Sql.Raw.csproj" />
+  <Project Path="Attachments.Sql.Sample/Attachments.Sql.Sample.csproj" />
+  <Project Path="Attachments.Sql.Tests/Attachments.Sql.Tests.csproj" />
+  <Project Path="Attachments.Sql/Attachments.Sql.csproj" />
+  <Project Path="Helpers/Helpers.csproj" />
+  <Project Path="Shared.Tests/Shared.Tests.csproj" />
+  <Project Path="Shared/Shared.shproj" />
+</Solution>
