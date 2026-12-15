@@ -33,12 +33,13 @@ class SendBehavior(IPersister persister, GetTimeToKeep endpointTimeToKeep) :
 
         var timeToBeReceived = context.Extensions.GetTimeToBeReceivedFromConstraint();
 
+        var cancel = context.CancellationToken;
         string? incomingMessageId = null;
         string GetIncomingMessageId() => incomingMessageId ??= context.IncomingMessageId();
 
         foreach (var (name, value) in outgoingAttachments.Inner)
         {
-            await ProcessAttachment(timeToBeReceived, context.MessageId, GetIncomingMessageId, value, name);
+            await ProcessAttachment(timeToBeReceived, context.MessageId, GetIncomingMessageId, value, name, cancel);
             attachmentNames.Add(name);
         }
 
@@ -53,7 +54,7 @@ class SendBehavior(IPersister persister, GetTimeToKeep endpointTimeToKeep) :
                     Metadata = metadata,
                     TimeToKeep = keep,
                 };
-                await ProcessAttachment(timeToBeReceived, context.MessageId, GetIncomingMessageId, outgoing, name);
+                await ProcessAttachment(timeToBeReceived, context.MessageId, GetIncomingMessageId, outgoing, name, cancel);
                 attachmentNames.Add(name);
             });
         }
@@ -62,14 +63,14 @@ class SendBehavior(IPersister persister, GetTimeToKeep endpointTimeToKeep) :
         {
             if (outgoingAttachments.DuplicateIncomingAttachments)
             {
-                var names = await persister.Duplicate(GetIncomingMessageId(), context.MessageId, context.CancellationToken);
+                var names = await persister.Duplicate(GetIncomingMessageId(), context.MessageId, cancel);
                 attachmentNames.AddRange(names);
             }
 
             foreach (var duplicate in outgoingAttachments.Duplicates)
             {
                 attachmentNames.Add(duplicate.To);
-                await persister.Duplicate(GetIncomingMessageId(), duplicate.From, context.MessageId, duplicate.To, context.CancellationToken);
+                await persister.Duplicate(GetIncomingMessageId(), duplicate.From, context.MessageId, duplicate.To, cancel);
             }
         }
 
@@ -80,18 +81,18 @@ class SendBehavior(IPersister persister, GetTimeToKeep endpointTimeToKeep) :
 
     Task ProcessWriter(string messageId, string name, DateTime expiry, Func<Stream, Task> writer, IReadOnlyDictionary<string, string>? metadata, Cancel cancel) =>
         PipeHelper.ReadFromWriter(
+            name,
             writer,
-            readerStream => persister.SaveStream(messageId, name, expiry, readerStream, metadata, cancel),
-            cancel);
+            _ => persister.SaveStream(messageId, name, expiry, _, metadata, cancel));
 
-    async Task ProcessAttachment(TimeSpan? timeToBeReceived, string messageId, Func<string> getIncomingMessageId, Outgoing outgoing, string name)
+    async Task ProcessAttachment(TimeSpan? timeToBeReceived, string messageId, Func<string> getIncomingMessageId, Outgoing outgoing, string name, Cancel cancel)
     {
         var outgoingStreamTimeToKeep = outgoing.TimeToKeep ?? endpointTimeToKeep;
         var timeToKeep = outgoingStreamTimeToKeep(timeToBeReceived);
         var expiry = DateTime.UtcNow.Add(timeToKeep);
         try
         {
-            await Process(messageId, getIncomingMessageId, outgoing, name, expiry);
+            await Process(messageId, getIncomingMessageId, outgoing, name, expiry, cancel);
         }
         finally
         {
@@ -99,7 +100,7 @@ class SendBehavior(IPersister persister, GetTimeToKeep endpointTimeToKeep) :
         }
     }
 
-    async Task Process(string messageId, Func<string> getIncomingMessageId, Outgoing outgoing, string name, DateTime expiry, Cancel cancel = default)
+    async Task Process(string messageId, Func<string> getIncomingMessageId, Outgoing outgoing, string name, DateTime expiry, Cancel cancel)
     {
         if (outgoing.IsPreSaved)
         {

@@ -12,13 +12,13 @@ public class AddStreamWriterFailureTests
         state.Failure = null;
         state.Handled.Reset();
         var unobserved = new List<Exception>();
-        void OnUnobserved(object? sender, UnobservedTaskExceptionEventArgs args)
+        void OnUnobserved(object? sender, UnobservedTaskExceptionEventArgs arguments)
         {
-            if (args.Exception.ToString().Contains(TestState.WriterMessage))
+            if (arguments.Exception.ToString().Contains(TestState.WriterMessage))
             {
                 lock (unobserved)
                 {
-                    unobserved.Add(args.Exception);
+                    unobserved.Add(arguments.Exception);
                 }
             }
         }
@@ -58,6 +58,7 @@ public class AddStreamWriterFailureTests
 
             if (!state.Handled.WaitOne(TimeSpan.FromSeconds(30)))
             {
+                await host.StopAsync();
                 throw new("TimedOut");
             }
 
@@ -73,6 +74,7 @@ public class AddStreamWriterFailureTests
             TaskScheduler.UnobservedTaskException -= OnUnobserved;
         }
 
+        await Assert.That(state.Failure).IsNotNull();
         await Assert.That(state.Failure!.ToString()).Contains(TestState.WriterMessage);
         await Assert.That(unobserved).IsEmpty();
     }
@@ -96,9 +98,9 @@ public class AddStreamWriterFailureTests
         public async Task Handle(InMessage message, HandlerContext context)
         {
             var replyOptions = new ReplyOptions();
-            replyOptions.Attachments().AddStream("output", async stream =>
+            replyOptions.Attachments().AddStream("output", async _ =>
             {
-                await stream.WriteAsync(new byte[100]);
+                await _.WriteAsync(new byte[100]);
                 throw new InvalidOperationException(TestState.WriterMessage);
             });
 
