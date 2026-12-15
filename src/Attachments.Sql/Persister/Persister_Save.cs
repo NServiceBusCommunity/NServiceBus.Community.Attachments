@@ -26,19 +26,14 @@ public partial class Persister
         Guard.AgainstLongAttachmentName(name);
         encoding = encoding.Default();
         var dictionary = MetadataSerializer.AppendEncoding(encoding, metadata);
-        var result = PipeHelper.StartWriter(
+        return await PipeHelper.ReadFromWriter(
             async stream =>
             {
                 await using var writer = new StreamWriter(stream, encoding, leaveOpen: true);
                 await writer.WriteAsync(value);
-            }, cancel);
-        var readerStream = result.readerStream;
-        await using (readerStream)
-        {
-            var guid = await Save(connection, transaction, messageId, name, expiry, readerStream, dictionary, cancel);
-            await result.writerTask;
-            return guid;
-        }
+            },
+            readerStream => Save(connection, transaction, messageId, name, expiry, readerStream, dictionary, cancel),
+            cancel);
     }
 
     async Task<Guid> Save(SqlConnection connection, SqlTransaction? transaction, string messageId, string name, DateTime expiry, Stream stream, IReadOnlyDictionary<string, string>? metadata = null, Cancel cancel = default)
