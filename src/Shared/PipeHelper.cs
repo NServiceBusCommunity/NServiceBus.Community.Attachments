@@ -1,41 +1,50 @@
 using System.IO.Pipelines;
+#if !Raw
+using NServiceBus.Logging;
+#endif
 
 static class PipeHelper
 {
+#if !Raw
+    static ILog log = LogManager.GetLogger(typeof(PipeHelper));
+#endif
+
     /// <summary>
     /// Starts the writer on a background thread and returns the reader stream.
     /// Task.Run ensures the writer runs on a separate thread so the
     /// reader can start immediately, even if the writer does synchronous
     /// work before its first await.
     /// </summary>
-    public static (Task writerTask, Stream readerStream) StartWriter(Func<Stream, Task> writer, Cancel cancel = default)
+    public static (Task writerTask, Stream readerStream) StartWriter(Func<Stream, Task> writer)
     {
         var pipe = new Pipe();
-        var writerTask = Task.Run(() => WriteToPipe(writer, pipe), cancel);
-        return (writerTask, pipe.Reader.AsStream());
+        return (RunWriter(writer, pipe), pipe.Reader.AsStream());
     }
 
     /// <summary>
     /// Streams the writer's output into the reader. When the reader fails, its exception is thrown
-    /// straight away and the writer's task is observed rather than awaited, so whatever the writer
-    /// throws does not surface a second time, later, as an unobserved task exception.
+    /// straight away and the writer is stopped at its next write and observed rather than awaited,
+    /// so whatever the writer throws does not surface a second time, later, as an unobserved task
+    /// exception.
     /// </summary>
-    public static async Task<T> ReadFromWriter<T>(Func<Stream, Task> writer, Func<Stream, Task<T>> reader, Cancel cancel = default)
+    public static async Task<T> ReadFromWriter<T>(string name, Func<Stream, Task> writer, Func<Stream, Task<T>> reader)
     {
-        var (writerTask, readerStream) = StartWriter(writer, cancel);
+        var pipe = new Pipe();
+        var writerTask = RunWriter(writer, pipe);
         T result;
         try
         {
-            await using (readerStream)
+            await using (var readerStream = pipe.Reader.AsStream())
             {
                 result = await reader(readerStream);
             }
         }
-        catch
+        catch (Exception exception)
         {
-            // Whatever the writer throws either caused the read failure or was caused by it, so
-            // the read's exception is the one reported.
-            Observe(writerTask);
+            // Nothing reads the pipe any more, so the writer's next write fails instead of copying
+            // the rest of its source into the void while the caller cleans up what it reads from.
+            pipe.Writer.CancelPendingFlush();
+            Observe(writerTask, name, exception);
             throw;
         }
 
@@ -43,22 +52,74 @@ static class PipeHelper
         return result;
     }
 
-    public static Task ReadFromWriter(Func<Stream, Task> writer, Func<Stream, Task> reader, Cancel cancel = default) =>
+    public static Task ReadFromWriter(string name, Func<Stream, Task> writer, Func<Stream, Task> reader) =>
         ReadFromWriter(
+            name,
             writer,
-            async stream =>
+            async _ =>
             {
-                await reader(stream);
+                await reader(_);
                 return true;
-            },
-            cancel);
+            });
 
-    static void Observe(Task task) =>
-        _ = task.ContinueWith(
-            static faulted => _ = faulted.Exception,
+    /// <summary>
+    /// The writer has no cancellation token of its own, so none is passed to Task.Run either: a token
+    /// that fired before the writer started would skip WriteToPipe, and the pipe would never complete.
+    /// </summary>
+    static Task RunWriter(Func<Stream, Task> writer, Pipe pipe) =>
+        Task.Run(() => WriteToPipe(writer, pipe));
+
+    // Reading the faulted task's Exception marks it observed.
+    static void Observe(Task writerTask, string name, Exception readException) =>
+        _ = writerTask.ContinueWith(
+            _ => LogIfSeparateFailure(name, _.Exception!.InnerException!, readException),
             Cancel.None,
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
+
+    static void LogIfSeparateFailure(string name, Exception writerException, Exception readException)
+    {
+#if !Raw
+        if (IsSeparateFailure(writerException, readException))
+        {
+            log.Warn($"Saving attachment '{name}' failed, and its stream writer then failed as well. The save's exception was thrown to the sender; this is the writer's.", writerException);
+        }
+#endif
+    }
+
+    /// <summary>
+    /// The caller already has the read's exception. The writer's is a separate failure unless it is
+    /// that same exception (a failed writer fails the read with its own exception) or the
+    /// cancellation that stopped the writer once the read had failed.
+    /// </summary>
+    internal static bool IsSeparateFailure(Exception writerException, Exception readException) =>
+        !Chain(writerException).Any(_ => _ is OperationCanceledException) &&
+        !Chain(readException).Any(_ => ReferenceEquals(_, writerException));
+
+    static IEnumerable<Exception> Chain(Exception exception)
+    {
+        yield return exception;
+        if (exception is AggregateException aggregate)
+        {
+            foreach (var inner in aggregate.InnerExceptions)
+            {
+                foreach (var nested in Chain(inner))
+                {
+                    yield return nested;
+                }
+            }
+
+            yield break;
+        }
+
+        if (exception.InnerException is { } innerException)
+        {
+            foreach (var nested in Chain(innerException))
+            {
+                yield return nested;
+            }
+        }
+    }
 
     static async Task WriteToPipe(Func<Stream, Task> writer, Pipe pipe)
     {

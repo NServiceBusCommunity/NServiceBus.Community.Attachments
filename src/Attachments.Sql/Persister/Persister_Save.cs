@@ -27,13 +27,13 @@ public partial class Persister
         encoding = encoding.Default();
         var dictionary = MetadataSerializer.AppendEncoding(encoding, metadata);
         return await PipeHelper.ReadFromWriter(
-            async stream =>
+            name,
+            async _ =>
             {
-                await using var writer = new StreamWriter(stream, encoding, leaveOpen: true);
+                await using var writer = new StreamWriter(_, encoding, leaveOpen: true);
                 await writer.WriteAsync(value);
             },
-            readerStream => Save(connection, transaction, messageId, name, expiry, readerStream, dictionary, cancel),
-            cancel);
+            _ => Save(connection, transaction, messageId, name, expiry, _, dictionary, cancel));
     }
 
     async Task<Guid> Save(SqlConnection connection, SqlTransaction? transaction, string messageId, string name, DateTime expiry, Stream stream, IReadOnlyDictionary<string, string>? metadata = null, Cancel cancel = default)

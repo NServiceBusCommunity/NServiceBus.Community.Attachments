@@ -18,11 +18,12 @@ public class PipeHelperTests
     public async Task ReadFromWriter_ReturnsReaderResult()
     {
         var result = await PipeHelper.ReadFromWriter(
-            stream => stream.WriteAsync(new byte[10]).AsTask(),
-            async stream =>
+            "name",
+            _ => _.WriteAsync(new byte[10]).AsTask(),
+            async _ =>
             {
                 using var memory = new MemoryStream();
-                await stream.CopyToAsync(memory);
+                await _.CopyToAsync(memory);
                 return memory.Length;
             });
 
@@ -35,11 +36,12 @@ public class PipeHelperTests
         var writerFinished = false;
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () => PipeHelper.ReadFromWriter(
-                async stream =>
+                "name",
+                async _ =>
                 {
                     try
                     {
-                        await stream.WriteAsync(new byte[10]);
+                        await _.WriteAsync(new byte[10]);
                         throw new InvalidOperationException("writer failed");
                     }
                     finally
@@ -47,7 +49,7 @@ public class PipeHelperTests
                         writerFinished = true;
                     }
                 },
-                stream => stream.CopyToAsync(Stream.Null)));
+                _ => _.CopyToAsync(Stream.Null)));
 
         await Assert.That(exception!.Message).IsEqualTo("writer failed");
         await Assert.That(writerFinished).IsTrue();
@@ -61,39 +63,32 @@ public class PipeHelperTests
     {
         const string writerMessage = "writer failed after the read did";
         var unobserved = new List<Exception>();
-        void OnUnobserved(object? sender, UnobservedTaskExceptionEventArgs args)
+        void OnUnobserved(object? sender, UnobservedTaskExceptionEventArgs arguments)
         {
-            if (args.Exception.ToString().Contains(writerMessage))
+            if (arguments.Exception.ToString().Contains(writerMessage))
             {
                 lock (unobserved)
                 {
-                    unobserved.Add(args.Exception);
+                    unobserved.Add(arguments.Exception);
                 }
             }
         }
 
         var gate = new TaskCompletionSource();
-        var writerDone = new TaskCompletionSource();
         TaskScheduler.UnobservedTaskException += OnUnobserved;
         try
         {
             var read = PipeHelper.ReadFromWriter(
-                async stream =>
+                "name",
+                async _ =>
                 {
-                    try
-                    {
-                        await stream.WriteAsync(new byte[1024]);
-                        await gate.Task;
-                        throw new InvalidOperationException(writerMessage);
-                    }
-                    finally
-                    {
-                        writerDone.SetResult();
-                    }
+                    await _.WriteAsync(new byte[1024]);
+                    await gate.Task;
+                    throw new InvalidOperationException(writerMessage);
                 },
-                async stream =>
+                async _ =>
                 {
-                    await stream.ReadExactlyAsync(new byte[1024]);
+                    await _.ReadExactlyAsync(new byte[1024]);
                     throw new InvalidOperationException("reader failed");
                 });
 
@@ -102,8 +97,10 @@ public class PipeHelperTests
                 () => read.WaitAsync(TimeSpan.FromSeconds(10)));
             await Assert.That(exception!.Message).IsEqualTo("reader failed");
 
-            gate.SetResult();
-            await writerDone.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            // Opened from a pool thread, which has no synchronization context, the gate resumes the
+            // writer inline: by the time SetResult returns the writer has thrown and its task has
+            // faulted, so the collection below can find that task.
+            await Task.Run(gate.SetResult);
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
@@ -114,5 +111,79 @@ public class PipeHelperTests
         }
 
         await Assert.That(unobserved).IsEmpty();
+    }
+
+    // Once the read has failed nothing drains the pipe, so the writer is stopped at its next write
+    // rather than copying the rest of its source into the void.
+    [Test]
+    public async Task ReadFromWriter_ReaderException_StopsWriter()
+    {
+        var writerStopped = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var buffer = new byte[1024];
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => PipeHelper.ReadFromWriter(
+                "name",
+                async _ =>
+                {
+                    try
+                    {
+                        // About 100 MB: far more than the pipe buffers, so only a failed write ends it early.
+                        for (var i = 0; i < 100_000; i++)
+                        {
+                            await _.WriteAsync(buffer);
+                        }
+                    }
+                    catch (Exception writeException)
+                    {
+                        writerStopped.SetResult(writeException);
+                        throw;
+                    }
+
+                    writerStopped.SetResult(null);
+                },
+                async _ =>
+                {
+                    await _.ReadExactlyAsync(new byte[1024]);
+                    throw new InvalidOperationException("reader failed");
+                }));
+        await Assert.That(exception!.Message).IsEqualTo("reader failed");
+
+        var writerException = await writerStopped.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Assert.That(writerException is OperationCanceledException).IsTrue();
+    }
+
+    [Test]
+    public async Task IsSeparateFailure_SameExceptionAsRead()
+    {
+        var writerException = new InvalidOperationException("writer failed");
+
+        await Assert.That(PipeHelper.IsSeparateFailure(writerException, writerException)).IsFalse();
+    }
+
+    [Test]
+    public async Task IsSeparateFailure_ReadWrapsWriterException()
+    {
+        var writerException = new InvalidOperationException("writer failed");
+        var readException = new Exception("save failed", writerException);
+
+        await Assert.That(PipeHelper.IsSeparateFailure(writerException, readException)).IsFalse();
+    }
+
+    [Test]
+    public async Task IsSeparateFailure_WriterStoppedByCancellation()
+    {
+        var writerException = new Exception("writer failed", new OperationCanceledException());
+        var readException = new InvalidOperationException("save failed");
+
+        await Assert.That(PipeHelper.IsSeparateFailure(writerException, readException)).IsFalse();
+    }
+
+    [Test]
+    public async Task IsSeparateFailure_UnrelatedWriterException()
+    {
+        var writerException = new InvalidOperationException("writer failed");
+        var readException = new TimeoutException("save timed out");
+
+        await Assert.That(PipeHelper.IsSeparateFailure(writerException, readException)).IsTrue();
     }
 }

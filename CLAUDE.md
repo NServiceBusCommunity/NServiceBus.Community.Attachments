@@ -53,7 +53,7 @@ Both implementations integrate with NServiceBus via pipeline behaviors:
 
 ### Key Patterns
 - **Partial classes**: Persister logic is split across files (e.g., `Persister_Save.cs`, `Persister_Get.cs`)
-- **Pipe-based streaming**: `AddStream` uses `System.IO.Pipelines` to stream data to storage with backpressure. Writer runs on a background thread via `Task.Run`; shared setup is in `PipeHelper.StartWriter` (`Shared/PipeHelper.cs`). Callers that save the pipe go through `PipeHelper.ReadFromWriter`, which observes the writer task if the save fails, so its exception never resurfaces as an unobserved task exception
+- **Pipe-based streaming**: `AddStream` uses `System.IO.Pipelines` to stream data to storage with backpressure. Writer runs on a background thread via `Task.Run`; shared setup is in `PipeHelper.StartWriter` (`Shared/PipeHelper.cs`). Callers that save the pipe go through `PipeHelper.ReadFromWriter`. If the save fails, it stops the writer at its next write (`CancelPendingFlush`) and observes the writer task, so the writer's exception never resurfaces as an unobserved task exception; it is logged only when it is a separate failure from the one thrown to the caller. The writer takes no cancellation token, and none is passed to `Task.Run`, so the pipe is always completed
 - **Automatic cleanup**: `AsyncTimer` runs periodic cleanup based on `Expiry` column/metadata
 
 ### Internal Organization

@@ -102,9 +102,9 @@ class SendBehavior(Func<Cancel, Task<SqlConnection>> connectionFactory, IPersist
 
     Task<Guid> ProcessWriter(SqlConnection connection, SqlTransaction? transaction, string messageId, string name, DateTime expiry, Func<Stream, Task> writer, IReadOnlyDictionary<string, string>? metadata, Cancel cancel) =>
         PipeHelper.ReadFromWriter(
+            name,
             writer,
-            readerStream => persister.SaveStream(connection, transaction, messageId, name, expiry, readerStream, metadata, cancel),
-            cancel);
+            _ => persister.SaveStream(connection, transaction, messageId, name, expiry, _, metadata, cancel));
 
     async Task<Guid> ProcessAttachment(TimeSpan? timeToBeReceived, SqlConnection connection, SqlTransaction? transaction, string messageId, Func<string> getIncomingMessageId, Outgoing outgoing, string name, Cancel cancel)
     {
