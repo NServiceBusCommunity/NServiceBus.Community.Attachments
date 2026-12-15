@@ -173,6 +173,7 @@ public class Incoming
     class ConvertCompleted :
         IMessage
     {
+        // ReSharper disable once AutoPropertyCanBeMadeGetOnly.Local
         public string Format { get; set; } = null!;
     }
 }
