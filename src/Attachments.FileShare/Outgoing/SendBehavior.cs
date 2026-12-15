@@ -78,15 +78,11 @@ class SendBehavior(IPersister persister, GetTimeToKeep endpointTimeToKeep) :
         context.Headers.Add("Attachments", string.Join(", ", attachmentNames));
     }
 
-    async Task ProcessWriter(string messageId, string name, DateTime expiry, Func<Stream, Task> writer, IReadOnlyDictionary<string, string>? metadata, Cancel cancel)
-    {
-        var (writerTask, readerStream) = PipeHelper.StartWriter(writer, cancel);
-        await using (readerStream)
-        {
-            await persister.SaveStream(messageId, name, expiry, readerStream, metadata, cancel);
-            await writerTask;
-        }
-    }
+    Task ProcessWriter(string messageId, string name, DateTime expiry, Func<Stream, Task> writer, IReadOnlyDictionary<string, string>? metadata, Cancel cancel) =>
+        PipeHelper.ReadFromWriter(
+            writer,
+            readerStream => persister.SaveStream(messageId, name, expiry, readerStream, metadata, cancel),
+            cancel);
 
     async Task ProcessAttachment(TimeSpan? timeToBeReceived, string messageId, Func<string> getIncomingMessageId, Outgoing outgoing, string name)
     {

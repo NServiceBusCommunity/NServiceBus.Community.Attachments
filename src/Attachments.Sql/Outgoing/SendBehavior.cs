@@ -100,16 +100,11 @@ class SendBehavior(Func<Cancel, Task<SqlConnection>> connectionFactory, IPersist
         context.Headers.Add("Attachments", string.Join(", ", attachments.Select(_ => $"{_.Key}: {_.Value}")));
     }
 
-    async Task<Guid> ProcessWriter(SqlConnection connection, SqlTransaction? transaction, string messageId, string name, DateTime expiry, Func<Stream, Task> writer, IReadOnlyDictionary<string, string>? metadata, Cancel cancel)
-    {
-        var (writerTask, readerStream) = PipeHelper.StartWriter(writer, cancel);
-        await using (readerStream)
-        {
-            var guid = await persister.SaveStream(connection, transaction, messageId, name, expiry, readerStream, metadata, cancel);
-            await writerTask;
-            return guid;
-        }
-    }
+    Task<Guid> ProcessWriter(SqlConnection connection, SqlTransaction? transaction, string messageId, string name, DateTime expiry, Func<Stream, Task> writer, IReadOnlyDictionary<string, string>? metadata, Cancel cancel) =>
+        PipeHelper.ReadFromWriter(
+            writer,
+            readerStream => persister.SaveStream(connection, transaction, messageId, name, expiry, readerStream, metadata, cancel),
+            cancel);
 
     async Task<Guid> ProcessAttachment(TimeSpan? timeToBeReceived, SqlConnection connection, SqlTransaction? transaction, string messageId, Func<string> getIncomingMessageId, Outgoing outgoing, string name, Cancel cancel)
     {
