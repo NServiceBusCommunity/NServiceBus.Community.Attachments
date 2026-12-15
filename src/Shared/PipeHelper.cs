@@ -34,10 +34,8 @@ static class PipeHelper
         T result;
         try
         {
-            await using (var readerStream = pipe.Reader.AsStream())
-            {
-                result = await reader(readerStream);
-            }
+            await using var readerStream = pipe.Reader.AsStream();
+            result = await reader(readerStream);
         }
         catch (Exception exception)
         {
@@ -77,7 +75,9 @@ static class PipeHelper
             TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
             TaskScheduler.Default);
 
+    // ReSharper disable UnusedParameter.Local
     static void LogIfSeparateFailure(string name, Exception writerException, Exception readException)
+        // ReSharper restore UnusedParameter.Local
     {
 #if !Raw
         if (IsSeparateFailure(writerException, readException))
@@ -98,25 +98,26 @@ static class PipeHelper
 
     static IEnumerable<Exception> Chain(Exception exception)
     {
-        yield return exception;
-        if (exception is AggregateException aggregate)
+        var pending = new Stack<Exception>();
+        pending.Push(exception);
+        while (pending.Count > 0)
         {
-            foreach (var inner in aggregate.InnerExceptions)
+            var current = pending.Pop();
+            yield return current;
+            if (current is AggregateException aggregate)
             {
-                foreach (var nested in Chain(inner))
+                // pushed in reverse so they are visited in their original order
+                for (var i = aggregate.InnerExceptions.Count - 1; i >= 0; i--)
                 {
-                    yield return nested;
+                    pending.Push(aggregate.InnerExceptions[i]);
                 }
+
+                continue;
             }
 
-            yield break;
-        }
-
-        if (exception.InnerException is { } innerException)
-        {
-            foreach (var nested in Chain(innerException))
+            if (current.InnerException is { } innerException)
             {
-                yield return nested;
+                pending.Push(innerException);
             }
         }
     }
