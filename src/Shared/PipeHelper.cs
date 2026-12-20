@@ -31,21 +31,25 @@ static class PipeHelper
     {
         var pipe = new Pipe();
         var writerTask = RunWriter(writer, pipe);
+        var readerStream = pipe.Reader.AsStream();
         T result;
         try
         {
-            await using var readerStream = pipe.Reader.AsStream();
             result = await reader(readerStream);
         }
         catch (Exception exception)
         {
             // Nothing reads the pipe any more, so the writer's next write fails instead of copying
             // the rest of its source into the void while the caller cleans up what it reads from.
+            // Cancel before completing the reader: once the reader is complete, flushes succeed and
+            // discard the data, so a writer that got there first would run to the end of its source.
             pipe.Writer.CancelPendingFlush();
+            await readerStream.DisposeAsync();
             Observe(writerTask, name, exception);
             throw;
         }
 
+        await readerStream.DisposeAsync();
         await writerTask;
         return result;
     }
