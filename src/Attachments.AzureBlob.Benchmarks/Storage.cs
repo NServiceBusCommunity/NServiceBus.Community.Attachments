@@ -8,20 +8,20 @@ static class Storage
     public static BlobServiceClient ServiceClient() =>
         new(connectionString);
 
-    public static BlobContainerClient Container(string name)
+    public static async Task<BlobContainerClient> Container(string name)
     {
         var container = ServiceClient().GetBlobContainerClient(name);
-        container.CreateIfNotExists();
+        await container.CreateIfNotExistsAsync();
         return container;
     }
 
     // Each benchmark case runs in its own process, so empty the container rather than delete it,
     // since a deleted container can't be created again straight away
-    public static void Empty(BlobContainerClient container)
+    public static async Task Empty(BlobContainerClient container)
     {
-        foreach (var blob in container.GetBlobs())
+        await foreach (var blob in container.GetBlobsAsync())
         {
-            container.DeleteBlobIfExists(blob.Name);
+            await container.DeleteBlobIfExistsAsync(blob.Name);
         }
     }
 }

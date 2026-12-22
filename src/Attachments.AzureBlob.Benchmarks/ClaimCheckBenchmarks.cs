@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 
 // Sends a byte[] payload and reads it back, through Attachments and through the
 // Azure Blob Storage claim check (NServiceBus.DataBus.AzureBlobStorage).
@@ -22,12 +22,12 @@ public class ClaimCheckBenchmarks
     public int DataSize { get; set; }
 
     [GlobalSetup]
-    public void GlobalSetup()
+    public async Task GlobalSetup()
     {
-        container = Storage.Container(containerName);
+        container = await Storage.Container(containerName);
         persister = new(container);
         claimCheck = CreateClaimCheck();
-        claimCheck.Start().GetAwaiter().GetResult();
+        await claimCheck.Start();
     }
 
     // The claim check type is internal, so create it the way its feature does, with the default settings
@@ -52,7 +52,7 @@ public class ClaimCheckBenchmarks
     }
 
     [GlobalCleanup]
-    public void GlobalCleanup() =>
+    public Task GlobalCleanup() =>
         Storage.Empty(container);
 
     [Benchmark(Baseline = true)]

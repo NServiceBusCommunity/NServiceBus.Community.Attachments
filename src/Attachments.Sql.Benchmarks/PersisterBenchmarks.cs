@@ -43,11 +43,11 @@ public class PersisterBenchmarks
     #pragma warning restore CA1822
 
     [IterationSetup]
-    public void IterationSetup()
+    public async Task IterationSetup()
     {
-        database = sqlInstance.Build($"Bench{Interlocked.Increment(ref counter)}").GetAwaiter().GetResult();
+        database = await sqlInstance.Build($"Bench{Interlocked.Increment(ref counter)}");
         connection = database.Connection;
-        SizeFiles(connection);
+        await SizeFiles(connection);
         var dbName = new SqlConnectionStringBuilder(database.ConnectionString).InitialCatalog;
         persister = new(dbName);
         data = new byte[DataSize];
@@ -58,9 +58,9 @@ public class PersisterBenchmarks
     // LocalDb creates each database with a 512 KB log that grows 100 KB at a time,
     // so without this the larger payloads mostly measure file growth.
     // Production databases are rarely that small, so start every file at 64 MB.
-    static void SizeFiles(SqlConnection connection)
+    static async Task SizeFiles(SqlConnection connection)
     {
-        using var command = connection.CreateCommand();
+        await using var command = connection.CreateCommand();
         command.CommandText =
             """
             declare @sql nvarchar(max) = N'';
@@ -69,12 +69,12 @@ public class PersisterBenchmarks
             from sys.database_files;
             exec sp_executesql @sql;
             """;
-        command.ExecuteNonQuery();
+        await command.ExecuteNonQueryAsync();
     }
 
     [IterationCleanup]
-    public void IterationCleanup() =>
-        database.Dispose();
+    public async Task IterationCleanup() =>
+        await database.DisposeAsync();
 
     [GlobalCleanup]
     public static void GlobalCleanup()

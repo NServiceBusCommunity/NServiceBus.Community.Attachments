@@ -1,4 +1,4 @@
-[MemoryDiagnoser]
+﻿[MemoryDiagnoser]
 [GcServer(true)]
 // Azurite timings vary a lot from one process to the next, so each case runs in three processes and the results are averaged
 [SimpleJob(launchCount: 3, warmupCount: 2, iterationCount: 5)]
@@ -14,9 +14,9 @@ public class PersisterBenchmarks
     public int DataSize { get; set; }
 
     [GlobalSetup]
-    public void GlobalSetup()
+    public async Task GlobalSetup()
     {
-        container = Storage.Container("attachments-benchmark");
+        container = await Storage.Container("attachments-benchmark");
         persister = new(container);
     }
 
@@ -31,7 +31,7 @@ public class PersisterBenchmarks
     }
 
     [GlobalCleanup]
-    public void GlobalCleanup() =>
+    public Task GlobalCleanup() =>
         Storage.Empty(container);
 
     [Benchmark]
