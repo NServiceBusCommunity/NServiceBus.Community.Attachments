@@ -1,4 +1,7 @@
-﻿namespace NServiceBus.Attachments
+﻿using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+
+namespace NServiceBus.Attachments
 #if FileShare
 .FileShare
 #endif
@@ -49,5 +52,85 @@ public static class IncomingAttachmentExtensions
                 await stream.CopyToAsync(fileStream, 4096, cancel);
             },
             cancel);
+    }
+
+    /// <summary>
+    /// Read the attachment named <paramref name="name"/>, for the current message, as JSON with
+    /// <see cref="JsonSerializer"/>. The JSON is deserialized straight from storage, so it is never held in memory in full.
+    /// Write it with <c>AddJson</c>.
+    /// </summary>
+    public static Task<T?> GetJson<T>(
+        this IMessageAttachments attachments,
+        string name,
+        JsonSerializerOptions? options = null,
+        Cancel cancel = default)
+    {
+        Guard.AgainstNullOrEmpty(name);
+        return ReadJson<T>(
+            _ => attachments.ProcessStream(name, _, cancel),
+            (stream, cancel) => JsonSerializer.DeserializeAsync<T>(stream, options, cancel));
+    }
+
+    /// <summary>
+    /// Read the attachment named <paramref name="name"/>, for the current message, as JSON with
+    /// <paramref name="typeInfo"/>, for example from a source generated <see cref="System.Text.Json.Serialization.JsonSerializerContext"/>.
+    /// The JSON is deserialized straight from storage, so it is never held in memory in full.
+    /// Write it with <c>AddJson</c>.
+    /// </summary>
+    public static Task<T?> GetJson<T>(
+        this IMessageAttachments attachments,
+        string name,
+        JsonTypeInfo<T> typeInfo,
+        Cancel cancel = default)
+    {
+        Guard.AgainstNullOrEmpty(name);
+        return ReadJson<T>(
+            _ => attachments.ProcessStream(name, _, cancel),
+            (stream, cancel) => JsonSerializer.DeserializeAsync(stream, typeInfo, cancel));
+    }
+
+    /// <summary>
+    /// Read the attachment named <paramref name="name"/>, for the message with <paramref name="messageId"/>, as JSON
+    /// with <see cref="JsonSerializer"/>. The JSON is deserialized straight from storage, so it is never held in memory in full.
+    /// </summary>
+    public static Task<T?> GetJsonForMessage<T>(
+        this IMessageAttachments attachments,
+        string messageId,
+        string name,
+        JsonSerializerOptions? options = null,
+        Cancel cancel = default)
+    {
+        Guard.AgainstNullOrEmpty(messageId);
+        Guard.AgainstNullOrEmpty(name);
+        return ReadJson<T>(
+            _ => attachments.ProcessStreamForMessage(messageId, name, _, cancel),
+            (stream, cancel) => JsonSerializer.DeserializeAsync<T>(stream, options, cancel));
+    }
+
+    /// <summary>
+    /// Read the attachment named <paramref name="name"/>, for the message with <paramref name="messageId"/>, as JSON
+    /// with <paramref name="typeInfo"/>. The JSON is deserialized straight from storage, so it is never held in memory in full.
+    /// </summary>
+    public static Task<T?> GetJsonForMessage<T>(
+        this IMessageAttachments attachments,
+        string messageId,
+        string name,
+        JsonTypeInfo<T> typeInfo,
+        Cancel cancel = default)
+    {
+        Guard.AgainstNullOrEmpty(messageId);
+        Guard.AgainstNullOrEmpty(name);
+        return ReadJson<T>(
+            _ => attachments.ProcessStreamForMessage(messageId, name, _, cancel),
+            (stream, cancel) => JsonSerializer.DeserializeAsync(stream, typeInfo, cancel));
+    }
+
+    static async Task<T?> ReadJson<T>(
+        Func<Func<AttachmentStream, Cancel, Task>, Task> process,
+        Func<Stream, Cancel, ValueTask<T?>> deserialize)
+    {
+        T? result = default;
+        await process(async (stream, cancel) => result = await deserialize(stream, cancel));
+        return result;
     }
 }

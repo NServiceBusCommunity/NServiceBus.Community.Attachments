@@ -184,7 +184,7 @@ class ConvertSaga :
         MarkAsComplete();
     }
 ```
-<sup><a href='/src/Attachments.Sql.Tests/Snippets/Incoming.cs#L118-L147' title='Snippet source file'>snippet source</a> | <a href='#snippet-TransferToSaga' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.Sql.Tests/Snippets/Incoming.cs#L133-L162' title='Snippet source file'>snippet source</a> | <a href='#snippet-TransferToSaga' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
  * Early cleanup deletes attachments by the incoming message id. After a transfer that id no longer matches, so the attachment survives after the message finishes processing.
@@ -361,6 +361,7 @@ The method `TimeToKeep.Default` provides a recommended default for for attachmen
 | `AddFromIncoming` | The outgoing data is produced by transforming an incoming attachment of the current message | Reads from incoming and writes to the outgoing pipe at the same time. No intermediate buffer (unless `bufferSource`/`bufferSink` is set). |
 | `OpenOutgoingAttachment` | The handler needs the converter's output values (e.g. a "truncated" flag) before composing the outgoing message | Streams straight to storage during handler execution. No intermediate buffer. |
 | `AddBytes` / `AddString` | Small payloads already in memory (config, metadata, small documents) | Full payload allocated in memory. |
+| `AddJson` | A typed value, read back with `GetJson` | Serialized with System.Text.Json straight into the `AddStream` pipe, so the JSON is never in memory in full. |
 | `Add(AttachmentFactory)` | Number of attachments not known at compile time | Dynamic. Each attachment uses the memory model of its content. |
 | `AddFile` | File on disk | Convenience wrapper over `AddStream`. |
 
@@ -480,6 +481,31 @@ class HandlerInstance :
 }
 ```
 <sup><a href='/src/Attachments.Sql.Tests/Snippets/Outgoing.cs#L66-L84' title='Snippet source file'>snippet source</a> | <a href='#snippet-OutgoingInstance' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+
+#### Add a value as JSON
+
+Use `AddJson` to send a typed value. It is serialized with System.Text.Json straight to storage when the message is sent. Pass `JsonSerializerOptions`, or a `JsonTypeInfo<T>` from a source generated `JsonSerializerContext`. Read it with [`GetJson`](#get-data-as-json).
+
+<!-- snippet: OutgoingJson -->
+<a id='snippet-OutgoingJson'></a>
+```cs
+class HandlerJson :
+    IHandleMessages<MyMessage>
+{
+    public Task Handle(MyMessage message, HandlerContext context)
+    {
+        var sendOptions = new SendOptions();
+        var attachments = sendOptions.Attachments();
+        attachments.AddJson(
+            name: "invoice",
+            value: new Invoice("invoice1", 12.5m));
+        return context.Send(new OtherMessage(), sendOptions);
+    }
+}
+```
+<sup><a href='/src/Attachments.Sql.Tests/Snippets/Outgoing.cs#L141-L157' title='Snippet source file'>snippet source</a> | <a href='#snippet-OutgoingJson' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -776,6 +802,28 @@ class HandlerGetBytes :
 }
 ```
 <sup><a href='/src/Attachments.Sql.Tests/Snippets/Incoming.cs#L86-L99' title='Snippet source file'>snippet source</a> | <a href='#snippet-GetBytes-1' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+
+#### Get data as JSON
+
+Deserialize an attachment written with `AddJson`, with System.Text.Json, straight from storage. Takes `JsonSerializerOptions`, or a `JsonTypeInfo<T>` from a source generated `JsonSerializerContext`. `GetJsonForMessage` reads the attachment of another message.
+
+<!-- snippet: GetJson -->
+<a id='snippet-GetJson'></a>
+```cs
+class HandlerGetJson :
+    IHandleMessages<MyMessage>
+{
+    public async Task Handle(MyMessage message, HandlerContext context)
+    {
+        var attachments = context.Attachments();
+        var invoice = await attachments.GetJson<Invoice>("invoice", cancel: context.CancellationToken);
+        // use the invoice
+    }
+}
+```
+<sup><a href='/src/Attachments.Sql.Tests/Snippets/Incoming.cs#L118-L131' title='Snippet source file'>snippet source</a> | <a href='#snippet-GetJson' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 

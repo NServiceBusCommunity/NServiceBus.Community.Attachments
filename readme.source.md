@@ -85,7 +85,7 @@ With the claim check each property is serialized into memory when sent, and read
 
 ### Variety of data APIs
 
-The claim check stores typed message properties: a `ClaimCheckProperty<T>`, or a property matched by a convention, of any type its serializer supports. The default serializer is System.Text.Json, so a byte array is stored as base64. NServiceBus.Attachments supports reading and writing using streams, byte arrays, or strings.
+The claim check stores typed message properties: a `ClaimCheckProperty<T>`, or a property matched by a convention, of any type its serializer supports. The default serializer is System.Text.Json, so a byte array is stored as base64. NServiceBus.Attachments supports reading and writing using streams, byte arrays, strings, or typed values as JSON with `AddJson` and `GetJson`, which stream the JSON to and from storage.
 
 
 ### API ergonomics
@@ -137,7 +137,7 @@ byte[] pdf = await context.Attachments().GetBytes("pdf", context.CancellationTok
 <tr>
 <td>Data types</td>
 <td>Any type the serializer supports, as top level properties of the message</td>
-<td>Streams, byte arrays, strings and files. Other types are serialized by the caller</td>
+<td>Streams, byte arrays, strings, files, and any type as JSON with <code>AddJson</code> and <code>GetJson</code></td>
 </tr>
 <tr>
 <td>Number of items</td>

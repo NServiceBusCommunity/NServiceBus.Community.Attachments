@@ -137,6 +137,24 @@
     }
 
     #endregion
+
+    #region OutgoingJson
+
+    class HandlerJson :
+        IHandleMessages<MyMessage>
+    {
+        public Task Handle(MyMessage message, HandlerContext context)
+        {
+            var sendOptions = new SendOptions();
+            var attachments = sendOptions.Attachments();
+            attachments.AddJson(
+                name: "invoice",
+                value: new Invoice("invoice1", 12.5m));
+            return context.Send(new OtherMessage(), sendOptions);
+        }
+    }
+
+    #endregion
 }
 
 static class MyConverter

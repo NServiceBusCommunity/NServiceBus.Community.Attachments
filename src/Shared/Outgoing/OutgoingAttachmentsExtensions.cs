@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+
 namespace NServiceBus.Attachments
 #if FileShare
 .FileShare
@@ -36,6 +39,53 @@ public static class OutgoingAttachmentsExtensions
                 await using var fileStream = File.OpenRead(file);
                 await fileStream.CopyToAsync(stream);
             });
+    }
+
+    /// <summary>
+    /// Add an attachment named <paramref name="name"/> that holds <paramref name="value"/> serialized as JSON with
+    /// <see cref="JsonSerializer"/>. The value is serialized straight to storage when the message is sent, so the
+    /// JSON is never held in memory in full. Read it with <c>GetJson</c>.
+    /// </summary>
+    public static void AddJson<T>(
+        this IOutgoingAttachments attachments,
+        string name,
+        T value,
+        JsonSerializerOptions? options = null,
+        GetTimeToKeep? timeToKeep = null,
+        Action? cleanup = null,
+        IReadOnlyDictionary<string, string>? metadata = null)
+    {
+        Guard.AgainstNullOrEmpty(name);
+        attachments.AddStream(
+            name,
+            _ => JsonSerializer.SerializeAsync(_, value, options),
+            timeToKeep,
+            cleanup,
+            metadata);
+    }
+
+    /// <summary>
+    /// Add an attachment named <paramref name="name"/> that holds <paramref name="value"/> serialized as JSON with
+    /// <paramref name="typeInfo"/>, for example from a source generated <see cref="System.Text.Json.Serialization.JsonSerializerContext"/>.
+    /// The value is serialized straight to storage when the message is sent, so the JSON is never held in memory in full.
+    /// Read it with <c>GetJson</c>.
+    /// </summary>
+    public static void AddJson<T>(
+        this IOutgoingAttachments attachments,
+        string name,
+        T value,
+        JsonTypeInfo<T> typeInfo,
+        GetTimeToKeep? timeToKeep = null,
+        Action? cleanup = null,
+        IReadOnlyDictionary<string, string>? metadata = null)
+    {
+        Guard.AgainstNullOrEmpty(name);
+        attachments.AddStream(
+            name,
+            _ => JsonSerializer.SerializeAsync(_, value, typeInfo),
+            timeToKeep,
+            cleanup,
+            metadata);
     }
 
     /// <summary>
