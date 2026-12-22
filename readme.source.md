@@ -141,7 +141,7 @@ byte[] pdf = await context.Attachments().GetBytes("pdf", context.CancellationTok
 </tr>
 <tr>
 <td>Number of items</td>
-<td>Fixed by the message type</td>
+<td>One per claim check property declared on the message class, so the number is set when the class is written</td>
 <td>Any number per message, including a number only known at runtime (<code>Add(AttachmentFactory)</code>)</td>
 </tr>
 <tr>
