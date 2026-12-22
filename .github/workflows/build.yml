@@ -53,6 +53,23 @@ jobs:
       - name: Build
         run: dotnet build src --configuration Release ${{ env.VERSION_ARGUMENT }}
 
+      # The Azure Blob Storage tests run against Azurite, the storage emulator, on its default port.
+      # Windows runners can not run its Linux container image, so it comes from npm.
+      - name: Start Azurite
+        shell: bash
+        run: |
+          npm install --global azurite@3
+          nohup azurite-blob --blobHost 127.0.0.1 --blobPort 10000 --location "$RUNNER_TEMP/azurite" --skipApiVersionCheck --loose --silent > "$RUNNER_TEMP/azurite.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl --silent --output /dev/null http://127.0.0.1:10000/; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Azurite did not start."
+          cat "$RUNNER_TEMP/azurite.log"
+          exit 1
+
       - name: Test
         run: dotnet test --solution src/NsbAttachments.slnx --configuration Release --no-build --no-restore
 

@@ -12,6 +12,8 @@ To change this file edit the source file and then run MarkdownSnippets.
 [![NuGet Status](https://img.shields.io/nuget/v/NServiceBus.Community.Attachments.FileShare.Raw.svg?label=Attachments.FileShare.Raw)](https://www.nuget.org/packages/NServiceBus.Community.Attachments.FileShare.Raw/)
 [![NuGet Status](https://img.shields.io/nuget/v/NServiceBus.Community.Attachments.Sql.svg?label=Attachments.Sql)](https://www.nuget.org/packages/NServiceBus.Community.Attachments.Sql/)
 [![NuGet Status](https://img.shields.io/nuget/v/NServiceBus.Community.Attachments.Sql.Raw.svg?label=Attachments.Sql.Raw)](https://www.nuget.org/packages/NServiceBus.Community.Attachments.Sql.Raw/)
+[![NuGet Status](https://img.shields.io/nuget/v/NServiceBus.Community.Attachments.AzureBlob.svg?label=Attachments.AzureBlob)](https://www.nuget.org/packages/NServiceBus.Community.Attachments.AzureBlob/)
+[![NuGet Status](https://img.shields.io/nuget/v/NServiceBus.Community.Attachments.AzureBlob.Raw.svg?label=Attachments.AzureBlob.Raw)](https://www.nuget.org/packages/NServiceBus.Community.Attachments.AzureBlob.Raw/)
 
 Adds a streaming based attachment functionality to [NServiceBus](https://docs.particular.net/nservicebus/).
 
@@ -53,6 +55,7 @@ Thanks to all the backing developers. Support this project by [becoming a patron
     * [Variety of data APIs](#variety-of-data-apis)
   * [SQL](#sql)
   * [FileShare](#fileshare)
+  * [Azure Blob Storage](#azure-blob-storage)
   * [Benchmarks](#benchmarks)
     * [Hardware](#hardware)
     * [SQL Persister](#sql-persister)
@@ -66,16 +69,18 @@ Thanks to all the backing developers. Support this project by [becoming a patron
  * https://www.nuget.org/packages/NServiceBus.Community.Attachments.FileShare.Raw
  * https://www.nuget.org/packages/NServiceBus.Community.Attachments.Sql
  * https://www.nuget.org/packages/NServiceBus.Community.Attachments.Sql.Raw
+ * https://www.nuget.org/packages/NServiceBus.Community.Attachments.AzureBlob
+ * https://www.nuget.org/packages/NServiceBus.Community.Attachments.AzureBlob.Raw
 
 
 ## How it works
 
-Attachment data is written to storage (SQL or a file share) when a message is sent. Only the message itself goes through the transport. The receiving endpoint reads attachment data from storage on demand.
+Attachment data is written to storage (SQL, a file share, or Azure Blob Storage) when a message is sent. Only the message itself goes through the transport. The receiving endpoint reads attachment data from storage on demand.
 
 ```mermaid
 sequenceDiagram
     participant Sender as Sending endpoint
-    participant Storage as Attachment storage (SQL/FileShare)
+    participant Storage as Attachment storage (SQL/FileShare/Azure Blob)
     participant Transport
     participant Receiver as Receiving endpoint
     Sender->>Storage: Write attachment data
@@ -113,6 +118,11 @@ With the DataBus the only interaction is via byte arrays. NServiceBus.Attachment
 ## FileShare
 
 [Full Docs](/docs/fileshare.md)
+
+
+## Azure Blob Storage
+
+[Full Docs](/docs/azureblob.md)
 
 
 ## Benchmarks

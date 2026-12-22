@@ -4,6 +4,8 @@
     .FileShare
 #elif Sql
     .Sql
+#elif AzureBlob
+    .AzureBlob
 #endif
 ;
 

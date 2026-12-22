@@ -4,6 +4,8 @@
 using NServiceBus.Attachments.FileShare;
 #elif Sql
 using NServiceBus.Attachments.Sql;
+#elif AzureBlob
+using NServiceBus.Attachments.AzureBlob;
 #else
 using NServiceBus.Attachments;
 #endif

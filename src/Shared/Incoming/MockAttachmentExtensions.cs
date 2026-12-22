@@ -7,6 +7,9 @@ using NServiceBus.Attachments.FileShare;
 #if Sql
 using NServiceBus.Attachments.Sql;
 #endif
+#if AzureBlob
+using NServiceBus.Attachments.AzureBlob;
+#endif
 
 static class MockAttachmentExtensions
 {

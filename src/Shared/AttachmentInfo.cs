@@ -3,6 +3,8 @@
 .FileShare
 #elif Sql
 .Sql
+#elif AzureBlob
+.AzureBlob
 #endif
 #if Raw
 .Raw

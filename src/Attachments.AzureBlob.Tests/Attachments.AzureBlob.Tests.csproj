@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <PackageReference Include="NServiceBus" />
+    <PackageReference Include="Verify.TUnit" />
+    <PackageReference Include="Argon" />
+    <PackageReference Include="DiffEngine" />
+    <PackageReference Include="EmptyFiles" />
+    <PackageReference Include="SimpleInfoName" />
+    <PackageReference Include="Verify" />
+    <PackageReference Include="Verify.NServiceBus" />
+    <ProjectReference Include="..\Attachments.AzureBlob\Attachments.AzureBlob.csproj" />
+    <ProjectReference Include="..\Helpers\Helpers.csproj" />
+    <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
+    <Using Include="NServiceBus.IMessageHandlerContext" Alias="HandlerContext" />
+    <PackageReference Include="TUnit" />
+  </ItemGroup>
+</Project>

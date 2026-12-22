@@ -3,6 +3,7 @@
     <File Path="../.editorconfig" />
     <File Path="../.gitattributes" />
     <File Path="../docs/mdsource/attachments.include.md" />
+    <File Path="../docs/mdsource/azureblob.source.md" />
     <File Path="../docs/mdsource/fileshare.source.md" />
     <File Path="../docs/mdsource/sql.source.md" />
     <File Path="../docs/mdsource/upgrade-v19.source.md" />
@@ -11,6 +12,10 @@
     <File Path="Directory.Packages.props" />
     <File Path="mdsnippets.json" />
   </Folder>
+  <Project Path="Attachments.AzureBlob.Raw/Attachments.AzureBlob.Raw.csproj" />
+  <Project Path="Attachments.AzureBlob.Sample/Attachments.AzureBlob.Sample.csproj" />
+  <Project Path="Attachments.AzureBlob.Tests/Attachments.AzureBlob.Tests.csproj" />
+  <Project Path="Attachments.AzureBlob/Attachments.AzureBlob.csproj" />
   <Project Path="Attachments.FileShare.Benchmarks/Attachments.FileShare.Benchmarks.csproj" />
   <Project Path="Attachments.FileShare.Raw/Attachments.FileShare.Raw.csproj" />
   <Project Path="Attachments.FileShare.Sample/Attachments.FileShare.Sample.csproj" />

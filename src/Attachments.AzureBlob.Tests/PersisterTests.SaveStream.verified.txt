@@ -1,0 +1,11 @@
+﻿[
+  {
+    MessageId: theMessageId,
+    Name: theName,
+    Created: DateTime_1,
+    Expiry: DateTime_2,
+    Metadata: {
+      key: value
+    }
+  }
+]

@@ -5,6 +5,9 @@
 #if Sql
 .Sql.Testing
 #endif
+#if AzureBlob
+.AzureBlob.Testing
+#endif
 ;
 
 public partial class StubMessageAttachments

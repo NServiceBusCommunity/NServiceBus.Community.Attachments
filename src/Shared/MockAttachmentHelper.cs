@@ -3,6 +3,8 @@
 .FileShare.Testing
 #elif Sql
 .Sql.Testing
+#elif AzureBlob
+.AzureBlob.Testing
 #endif
 ;
 

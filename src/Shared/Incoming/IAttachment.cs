@@ -5,6 +5,9 @@
 #if Sql
 .Sql
 #endif
+#if AzureBlob
+.AzureBlob
+#endif
 #if Raw
 .Raw
 #endif

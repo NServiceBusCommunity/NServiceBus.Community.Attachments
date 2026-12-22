@@ -316,6 +316,21 @@ attachments.DisableCleanupTask();
 <!-- endSnippet -->
 
 
+### Azure Blob Storage
+
+<!-- snippet: AzureBlobDisableCleanupTask -->
+<a id='snippet-AzureBlobDisableCleanupTask'></a>
+```cs
+var container = new BlobContainerClient(connectionString, "attachments");
+var attachments = configuration.EnableAttachments(
+    container,
+    timeToKeep: TimeToKeep.Default);
+attachments.DisableCleanupTask();
+```
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L47-L55' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableCleanupTask' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+
 ## Controlling attachment lifetime
 
 When the cleanup task runs it uses the `Expiry` column to determine if a given attachment should be deleted. This column is populated when an attachment is written. When adding an attachment to an outgoing message, all methods accept an optional parameter `timeToKeep` of the type `GetTimeToKeep`. `GetTimeToKeep` is defined as:
@@ -355,7 +370,7 @@ The method `TimeToKeep.Default` provides a recommended default for for attachmen
 flowchart LR
     Writer["Writer Code"] -- write --> Pipe["Pipe (buffer)"]
     Pipe -- read --> Lib["Attachments Library"]
-    Lib -- read --> Storage["Storage (SQL/FS)"]
+    Lib -- read --> Storage["Storage (SQL/FS/Blob)"]
 ```
 
 Writer and reader run concurrently. Pipe applies backpressure so the writer pauses if the reader falls behind.
