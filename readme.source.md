@@ -70,7 +70,7 @@ sequenceDiagram
 
 ## Compared to the DataBus
 
-This project delivers similar functionality to the [DataBus](https://docs.particular.net/nservicebus/messaging/databus/). However it does have some different behavior:
+This project delivers similar functionality to the [DataBus](https://docs.particular.net/nservicebus/messaging/databus/). However it does have some different behavior, described below. The [benchmarks](/docs/benchmarks.md#compared-with-the-claim-check) compare the two.
 
 
 ### Read on demand
@@ -86,6 +86,61 @@ With the DataBus all data items are placed into byte arrays. This means that mem
 ### Variety of data APIs
 
 With the DataBus the only interaction is via byte arrays. NServiceBus.Attachments supports reading and writing using streams, byte arrays, or string.
+
+
+### Performance
+
+Compared with the file share DataBus, which NServiceBus 10 calls the claim check and ships in [NServiceBus.ClaimCheck](https://www.nuget.org/packages/NServiceBus.ClaimCheck/). Each run sends a byte array and reads it back. The DataBus also serializes the byte array to JSON as base64, so it stores a third more data. The lowest for each payload is in bold. See the [full results](/docs/benchmarks.md#fileshare-nservicebusclaimcheck).
+
+Time:
+
+| Payload | DataBus | Attachments, bytes | Attachments, stream |
+|---|---:|---:|---:|
+| 1 KB | **0.57 ms** | 1.24 ms | 1.23 ms |
+| 100 KB | **0.66 ms** | 1.27 ms | 1.31 ms |
+| 1 MB | 2.13 ms | 1.74 ms | **1.63 ms** |
+| 10 MB | 15.6 ms | 5.81 ms | **5.35 ms** |
+
+Memory allocated:
+
+| Payload | DataBus | Attachments, bytes | Attachments, stream |
+|---|---:|---:|---:|
+| 1 KB | **10 KB** | 72 KB | 95 KB |
+| 100 KB | 237 KB | 107 KB | **7 KB** |
+| 1 MB | 2.3 MB | 1.0 MB | **7 KB** |
+| 10 MB | 23.3 MB | 10.0 MB | **7 KB** |
+
+The DataBus is faster for payloads up to 100 KB, because it writes one file where Attachments create a directory, a data file and an expiry file. From 1 MB Attachments are faster, about three times faster at 10 MB. From 100 KB, streaming an attachment allocates about 7 KB whatever its size, where the DataBus allocates more than twice the payload.
+
+
+## Compared to the Azure Storage DataBus
+
+The DataBus for Azure Blob Storage ships in [NServiceBus.DataBus.AzureBlobStorage](https://www.nuget.org/packages/NServiceBus.DataBus.AzureBlobStorage/). The [Azure Blob Storage](/docs/azureblob.md) implementation of Attachments stores to the same service, with the same differences in behavior as [Compared to the DataBus](#compared-to-the-databus).
+
+
+### Performance
+
+Each run sends a byte array and reads it back, against [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) started with `--inMemoryPersistence` on the same machine. So there is no network or disk on the storage side, and a real storage account adds a round trip to every request. The lowest for each payload is in bold. See the [full results](/docs/benchmarks.md#azure-blob-storage-nservicebusdatabusazureblobstorage).
+
+Time:
+
+| Payload | DataBus | Attachments, bytes | Attachments, stream |
+|---|---:|---:|---:|
+| 1 KB | 1.68 ms | 1.17 ms | **1.10 ms** |
+| 100 KB | 1.79 ms | **1.32 ms** | 1.34 ms |
+| 1 MB | 9.15 ms | **3.13 ms** | 5.88 ms |
+| 10 MB | 47.6 ms | 39.9 ms | **28.9 ms** |
+
+Memory allocated:
+
+| Payload | DataBus | Attachments, bytes | Attachments, stream |
+|---|---:|---:|---:|
+| 1 KB | 51 KB | 40 KB | **39 KB** |
+| 100 KB | 283 KB | 268 KB | **40 KB** |
+| 1 MB | 2.4 MB | 1.0 MB | **46 KB** |
+| 10 MB | 23.5 MB | 10.1 MB | **115 KB** |
+
+Attachments are faster at every payload size. Streaming an attachment allocates at most 115 KB, where the DataBus allocates more than twice the payload. The DataBus also reads the whole blob into a pooled buffer before it deserializes it. The pool reuses those buffers, so they don't show in these numbers, but the whole payload is in memory on every receive.
 
 
 ## SQL
@@ -105,93 +160,7 @@ With the DataBus the only interaction is via byte arrays. NServiceBus.Attachment
 
 ## Benchmarks
 
-Benchmark results for attachment persister operations at different data sizes. Results collected using [BenchmarkDotNet](https://benchmarkdotnet.org/).
-
-
-### Hardware
-
- * BenchmarkDotNet v0.15.8, Windows 11 (10.0.26200.8037/25H2/2025Update)
- * 12th Gen Intel Core i5-12600
- * .NET 10.0.5
-
-
-### SQL Persister
-
-Uses [LocalDb](https://github.com/SimonCropp/LocalDb) with a per-benchmark isolated database.
-
-| Method | DataSize | Mean | Allocated |
-|---|---|---:|---:|
-| SaveStream | 1 KB | 15.83 ms | 25.47 KB |
-| SaveBytes | 1 KB | 12.16 ms | 24.22 KB |
-| SaveAndGetBytes | 1 KB | 15.73 ms | 42.42 KB |
-| SaveString | 1 KB | 12.20 ms | 31.27 KB |
-| SaveAndGetString | 1 KB | 17.12 ms | 54.88 KB |
-| SaveAndCopyTo | 1 KB | 15.96 ms | 169.28 KB |
-| SaveAndGetStream | 1 KB | 16.80 ms | 40.73 KB |
-| SaveStream | 100 KB | 14.66 ms | 33.52 KB |
-| SaveBytes | 100 KB | 13.10 ms | 31.50 KB |
-| SaveAndGetBytes | 100 KB | 16.46 ms | 245.75 KB |
-| SaveString | 100 KB | 12.32 ms | 42.34 KB |
-| SaveAndGetString | 100 KB | 17.44 ms | 465.50 KB |
-| SaveAndCopyTo | 100 KB | 18.85 ms | 52.74 KB |
-| SaveAndGetStream | 100 KB | 16.63 ms | 45.36 KB |
-| SaveStream | 1 MB | 34.87 ms | 83.88 KB |
-| SaveBytes | 1 MB | 36.09 ms | 75.03 KB |
-| SaveAndGetBytes | 1 MB | 39.83 ms | 2131.96 KB |
-| SaveString | 1 MB | 33.46 ms | 94.23 KB |
-| SaveAndGetString | 1 MB | 41.83 ms | 4242.59 KB |
-| SaveAndCopyTo | 1 MB | 43.12 ms | 162.23 KB |
-| SaveAndGetStream | 1 MB | 40.57 ms | 98.41 KB |
-| SaveStream | 10 MB | 228.46 ms | 855.34 KB |
-| SaveBytes | 10 MB | 233.89 ms | 681.26 KB |
-| SaveAndGetBytes | 10 MB | 251.26 ms | 21172.63 KB |
-| SaveString | 10 MB | 232.86 ms | 922.85 KB |
-| SaveAndGetString | 10 MB | 263.46 ms | 42007.71 KB |
-| SaveAndCopyTo | 10 MB | 258.50 ms | 1342.72 KB |
-| SaveAndGetStream | 10 MB | 250.11 ms | 685.62 KB |
-
-
-### FileShare Persister
-
-| Method | DataSize | Mean | Allocated |
-|---|---|---:|---:|
-| SaveStream | 1 KB | 0.61 ms | 67.70 KB |
-| SaveBytes | 1 KB | 0.64 ms | 67.70 KB |
-| SaveAndGetBytes | 1 KB | 0.81 ms | 70.39 KB |
-| SaveString | 1 KB | 1.09 ms | 138.86 KB |
-| SaveAndGetString | 1 KB | 1.56 ms | 218.89 KB |
-| SaveAndCopyTo | 1 KB | 1.07 ms | 69.57 KB |
-| SaveAndGetStream | 1 KB | 0.74 ms | 69.07 KB |
-| SaveStream | 100 KB | 0.63 ms | 3.41 KB |
-| SaveBytes | 100 KB | 0.63 ms | 3.41 KB |
-| SaveAndGetBytes | 100 KB | 0.87 ms | 105.10 KB |
-| SaveString | 100 KB | 0.93 ms | 139.13 KB |
-| SaveAndGetString | 100 KB | 1.80 ms | 627.05 KB |
-| SaveAndCopyTo | 100 KB | 1.02 ms | 5.28 KB |
-| SaveAndGetStream | 100 KB | 0.82 ms | 4.78 KB |
-| SaveStream | 1 MB | 1.04 ms | 3.41 KB |
-| SaveBytes | 1 MB | 0.91 ms | 3.41 KB |
-| SaveAndGetBytes | 1 MB | 1.19 ms | 1029.10 KB |
-| SaveString | 1 MB | 1.50 ms | 141.00 KB |
-| SaveAndGetString | 1 MB | 6.00 ms | 4361.76 KB |
-| SaveAndCopyTo | 1 MB | 1.34 ms | 5.28 KB |
-| SaveAndGetStream | 1 MB | 1.13 ms | 4.81 KB |
-| SaveStream | 10 MB | 2.86 ms | 3.41 KB |
-| SaveBytes | 10 MB | 2.82 ms | 3.41 KB |
-| SaveAndGetBytes | 10 MB | 5.90 ms | 10245.10 KB |
-| SaveString | 10 MB | 7.82 ms | 160.12 KB |
-| SaveAndGetString | 10 MB | 49.35 ms | 41705.30 KB |
-| SaveAndCopyTo | 10 MB | 5.84 ms | 5.28 KB |
-| SaveAndGetStream | 10 MB | 3.07 ms | 4.78 KB |
-
-
-### Key Insights
-
- * **FileShare is ~15-80x faster than SQL** for raw operations, as expected for local file I/O vs database round-trips.
- * **Streaming avoids double allocation on read**: At 10 MB, `SaveAndGetStream` allocates ~686 KB (SQL) / ~5 KB (FileShare), while `SaveAndGetBytes` allocates ~21 MB / ~10 MB (data copied into a byte array on top of the original).
- * **`SaveStream` keeps memory bounded**: At 10 MB, `SaveStream` allocates ~855 KB (SQL) / ~3.4 KB (FileShare), because data is streamed incrementally via `System.IO.Pipelines` with backpressure — never buffering the full payload.
- * **String round-trips are expensive**: `SaveAndGetString` at 10 MB allocates ~42 MB (SQL) / ~41 MB (FileShare) due to encoding/decoding overhead.
- * **`SaveStream` vs `SaveBytes`**: Nearly identical wall-clock time, but `SaveStream` memory stays bounded regardless of payload size.
+[Full Docs](/docs/benchmarks.md): each persister at different data sizes, and Attachments compared with the claim check.
 
 
 ## Icon

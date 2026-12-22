@@ -64,19 +64,6 @@ public partial class Persister :
         }
     }
 
-    static async Task<BlobDownloadResult> DownloadContent(BlobClient blob, string messageId, string name, Cancel cancel)
-    {
-        try
-        {
-            var response = await blob.DownloadContentAsync(cancel);
-            return response.Value;
-        }
-        catch (RequestFailedException exception) when (IsNotFound(exception))
-        {
-            throw NotFound(messageId, name, exception);
-        }
-    }
-
     static BlobRequestConditions IfNotExists() =>
         new()
         {
