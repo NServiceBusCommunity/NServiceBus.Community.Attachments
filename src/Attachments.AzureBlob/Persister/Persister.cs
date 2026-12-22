@@ -55,7 +55,7 @@ public partial class Persister :
     {
         try
         {
-            var response = await blob.DownloadStreamingAsync(new BlobDownloadOptions(), cancel);
+            var response = await blob.DownloadStreamingAsync(new(), cancel);
             return response.Value;
         }
         catch (RequestFailedException exception) when (IsNotFound(exception))

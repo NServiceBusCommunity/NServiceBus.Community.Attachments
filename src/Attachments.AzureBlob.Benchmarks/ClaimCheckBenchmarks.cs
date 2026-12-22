@@ -1,5 +1,3 @@
-﻿using System.Reflection;
-
 // Sends a byte[] payload and reads it back, through Attachments and through the
 // Azure Blob Storage claim check (NServiceBus.DataBus.AzureBlobStorage).
 // ClaimCheck does what the claim check pipeline does for a ClaimCheckProperty<byte[]>:
@@ -11,7 +9,7 @@
 public class ClaimCheckBenchmarks
 {
     const string containerName = "claimcheck-benchmark";
-    static NServiceBus.SystemJsonClaimCheckSerializer serializer = new();
+    static SystemJsonClaimCheckSerializer serializer = new();
     BlobContainerClient container = null!;
     Persister persister = null!;
     IClaimCheck claimCheck = null!;
@@ -33,7 +31,7 @@ public class ClaimCheckBenchmarks
     // The claim check type is internal, so create it the way its feature does, with the default settings
     static IClaimCheck CreateClaimCheck()
     {
-        var assembly = typeof(NServiceBus.AzureClaimCheck).Assembly;
+        var assembly = typeof(AzureClaimCheck).Assembly;
         var settingsType = assembly.GetType("NServiceBus.ClaimCheck.AzureBlobStorage.ClaimCheckSettings", throwOnError: true)!;
         var settings = Activator.CreateInstance(settingsType)!;
         settingsType

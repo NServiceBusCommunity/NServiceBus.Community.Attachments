@@ -8,7 +8,7 @@
 public class ClaimCheckBenchmarks
 {
     static string directory = Path.Combine(Path.GetTempPath(), "AttachmentsClaimCheckBenchmark");
-    static NServiceBus.SystemJsonClaimCheckSerializer serializer = new();
+    static SystemJsonClaimCheckSerializer serializer = new();
     Persister persister = null!;
     IClaimCheck claimCheck = null!;
     byte[] data = null!;
@@ -31,7 +31,7 @@ public class ClaimCheckBenchmarks
     // The claim check type is internal, so create it the way its feature does
     static IClaimCheck CreateClaimCheck(string basePath)
     {
-        var type = typeof(NServiceBus.FileShareClaimCheck).Assembly
+        var type = typeof(FileShareClaimCheck).Assembly
             .GetType("NServiceBus.FileShareClaimCheckImplementation", throwOnError: true)!;
         return (IClaimCheck) Activator.CreateInstance(type, basePath)!;
     }

@@ -17,7 +17,7 @@ public partial class Persister
             expiry,
             metadata,
             StreamBufferSize(stream),
-            (fileStream, cancel) => stream.CopyToAsync(fileStream, cancel),
+            stream.CopyToAsync,
             cancel);
     }
 

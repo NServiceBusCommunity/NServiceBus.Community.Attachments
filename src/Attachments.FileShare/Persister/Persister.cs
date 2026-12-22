@@ -101,13 +101,13 @@ public partial class Persister :
         }
         catch (IOException) when (File.Exists(dataFile))
         {
-            throw new Exception($"Attachment already exists. MessageId:{messageId}, Name:{name}, Path:{attachmentDirectory}");
+            throw new($"Attachment already exists. MessageId:{messageId}, Name:{name}, Path:{attachmentDirectory}");
         }
     }
 
     // Reading metadata.json is deferred until the metadata is used, since most reads never use it
-    static IReadOnlyDictionary<string, string> LazyMetadata(string attachmentDirectory) =>
-        new LazyMetadata(GetMetadataFile(attachmentDirectory));
+    static LazyMetadata LazyMetadata(string attachmentDirectory) =>
+        new(GetMetadataFile(attachmentDirectory));
 
     static async Task<IReadOnlyDictionary<string, string>> ReadMetadata(string attachmentDirectory, Cancel cancel = default)
     {
