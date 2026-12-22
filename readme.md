@@ -230,21 +230,21 @@ Time:
 
 | Payload | Claim check | Attachments |
 |---|---:|---:|
-| 1 KB | **0.57 ms** | 1.23 ms |
-| 100 KB | **0.66 ms** | 1.31 ms |
-| 1 MB | 2.13 ms | **1.63 ms** |
-| 10 MB | 15.6 ms | **5.35 ms** |
+| 1 KB | **0.55 ms** | 1.17 ms |
+| 100 KB | **0.72 ms** | 1.22 ms |
+| 1 MB | 2.08 ms | **1.51 ms** |
+| 10 MB | 17.9 ms | **5.23 ms** |
 
 Memory allocated:
 
 | Payload | Claim check | Attachments |
 |---|---:|---:|
-| 1 KB | **10 KB** | 95 KB |
+| 1 KB | 10 KB | **7 KB** |
 | 100 KB | 237 KB | **7 KB** |
 | 1 MB | 2.3 MB | **7 KB** |
 | 10 MB | 23.3 MB | **7 KB** |
 
-The claim check is faster for payloads up to 100 KB, because it writes one file where Attachments create a directory, a data file and an expiry file. From 1 MB Attachments are faster, about three times faster at 10 MB. From 100 KB, Attachments allocate about 7 KB whatever the payload size, where the claim check allocates more than twice the payload.
+The claim check is faster for payloads up to 100 KB, because it writes one file where Attachments create a directory, a data file and an expiry file. From 1 MB Attachments are faster, about three times faster at 10 MB. Attachments allocate about 7 KB whatever the payload size, where from 100 KB the claim check allocates more than twice the payload.
 
 
 ## Compared to the Azure Storage claim check (formerly the DataBus)
@@ -281,14 +281,14 @@ Attachments are faster at every payload size, and allocate at most 115 KB, where
 
 There is no claim check for SQL Server to compare with. Particular ships claim check storage for a file share, in NServiceBus.ClaimCheck, and for Azure Blob Storage, in NServiceBus.DataBus.AzureBlobStorage, but none for SQL Server. Without Attachments, the nearest option on SQL Server is to put the data in the message body. With the SQL Server transport the body is a column of the queue table, so the whole payload is read on every receive, and copied with the message to the audit and error queues. A byte array in a JSON message body is also stored as base64, a third larger.
 
-Each run saves a payload with the [SQL](/docs/sql.md) implementation and reads it back as a stream, against SQL Server LocalDB on the same machine. See the [full results](/docs/benchmarks.md#sql-persister).
+Each run saves a payload with the [SQL](/docs/sql.md) implementation and reads it back as a stream, against SQL Server LocalDB on the same machine. The database files are sized before each run, so the times don't include file growth. See the [full results](/docs/benchmarks.md#sql-persister).
 
 | Payload | Save | Save and read | Memory allocated, save and read |
 |---|---:|---:|---:|
-| 1 KB | 2.59 ms | 5.34 ms | 17 KB |
-| 100 KB | 3.33 ms | 6.42 ms | 26 KB |
-| 1 MB | 34.9 ms | 39.4 ms | 78 KB |
-| 10 MB | 367 ms | 386 ms | 715 KB |
+| 1 KB | 2.59 ms | 5.01 ms | 17 KB |
+| 100 KB | 3.02 ms | 6.01 ms | 26 KB |
+| 1 MB | 12.2 ms | 14.5 ms | 80 KB |
+| 10 MB | 39.0 ms | 51.2 ms | 723 KB |
 
 Memory stays well below the payload size, because the data is streamed to and from the `varbinary(max)` column.
 

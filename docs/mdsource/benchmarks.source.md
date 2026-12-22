@@ -20,7 +20,7 @@ dotnet run --project src/Attachments.FileShare.Benchmarks --configuration Releas
 dotnet run --project src/Attachments.AzureBlob.Benchmarks --configuration Release -- --filter *
 ```
 
- * SQL uses [LocalDb](https://github.com/SimonCropp/LocalDb) with a per-iteration isolated database.
+ * SQL uses [LocalDb](https://github.com/SimonCropp/LocalDb) with a per-iteration isolated database. LocalDb creates each database with a 512 KB log that grows 100 KB at a time, so before each iteration the data and log files are grown to 64 MB. Otherwise saves of 1 MB and more mostly measure file growth.
  * FileShare uses a directory under the temp directory.
  * Azure Blob Storage uses [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) on its default blob port, the same as the tests. Set `AzureStorageConnectionString` to use a real account instead.
 
@@ -44,68 +44,68 @@ In each table, the lowest `Mean` and the lowest `Allocated` for each data size a
 
 | Method | DataSize | Mean | Allocated |
 |---|---|---:|---:|
-| SaveStream | 1 KB | 2.59 ms | 13.07 KB |
-| SaveBytes | 1 KB | **2.57 ms** | **11.53 KB** |
-| SaveAndGetBytes | 1 KB | 5.33 ms | 18.55 KB |
-| SaveString | 1 KB | **2.57 ms** | 18.95 KB |
-| SaveAndGetString | 1 KB | 5.31 ms | 31.76 KB |
-| SaveAndCopyTo | 1 KB | 5.39 ms | 18.08 KB |
-| SaveAndGetStream | 1 KB | 5.34 ms | 16.80 KB |
-| SaveStream | 100 KB | **3.33 ms** | **20.41 KB** |
-| SaveBytes | 100 KB | 3.39 ms | **20.41 KB** |
-| SaveAndGetBytes | 100 KB | 6.25 ms | 225.44 KB |
-| SaveString | 100 KB | 3.40 ms | 27.84 KB |
-| SaveAndGetString | 100 KB | 6.25 ms | 441.20 KB |
-| SaveAndCopyTo | 100 KB | 6.38 ms | 32.41 KB |
-| SaveAndGetStream | 100 KB | 6.42 ms | 25.68 KB |
-| SaveStream | 1 MB | 34.88 ms | 92.80 KB |
-| SaveBytes | 1 MB | 35.63 ms | **74.10 KB** |
-| SaveAndGetBytes | 1 MB | 39.05 ms | 2,124.35 KB |
-| SaveString | 1 MB | **31.46 ms** | 110.08 KB |
-| SaveAndGetString | 1 MB | 40.63 ms | 4,282.02 KB |
-| SaveAndCopyTo | 1 MB | 37.92 ms | 136.48 KB |
-| SaveAndGetStream | 1 MB | 39.43 ms | 77.70 KB |
-| SaveStream | 10 MB | 366.75 ms | 897.16 KB |
-| SaveBytes | 10 MB | 376.75 ms | 725.89 KB |
-| SaveAndGetBytes | 10 MB | 376.49 ms | 21,192.05 KB |
-| SaveString | 10 MB | **355.11 ms** | 973.60 KB |
-| SaveAndGetString | 10 MB | 382.09 ms | 42,050.11 KB |
-| SaveAndCopyTo | 10 MB | 394.95 ms | 1,377.64 KB |
-| SaveAndGetStream | 10 MB | 385.54 ms | **714.55 KB** |
+| SaveStream | 1 KB | 2.59 ms | 13.04 KB |
+| SaveBytes | 1 KB | **2.35 ms** | **11.50 KB** |
+| SaveAndGetBytes | 1 KB | 5.04 ms | 18.52 KB |
+| SaveString | 1 KB | 2.40 ms | 18.92 KB |
+| SaveAndGetString | 1 KB | 5.08 ms | 31.73 KB |
+| SaveAndCopyTo | 1 KB | 4.97 ms | 18.05 KB |
+| SaveAndGetStream | 1 KB | 5.01 ms | 16.77 KB |
+| SaveStream | 100 KB | **3.02 ms** | 24.41 KB |
+| SaveBytes | 100 KB | 3.05 ms | **20.38 KB** |
+| SaveAndGetBytes | 100 KB | 5.88 ms | 225.41 KB |
+| SaveString | 100 KB | 3.21 ms | 27.74 KB |
+| SaveAndGetString | 100 KB | 5.68 ms | 441.10 KB |
+| SaveAndCopyTo | 100 KB | 5.99 ms | 32.38 KB |
+| SaveAndGetStream | 100 KB | 6.01 ms | 25.65 KB |
+| SaveStream | 1 MB | 12.25 ms | 93.32 KB |
+| SaveBytes | 1 MB | 12.14 ms | **72.96 KB** |
+| SaveAndGetBytes | 1 MB | 13.67 ms | 2,127.09 KB |
+| SaveString | 1 MB | **11.82 ms** | 107.76 KB |
+| SaveAndGetString | 1 MB | 15.20 ms | 4,239.15 KB |
+| SaveAndCopyTo | 1 MB | 12.66 ms | 143.03 KB |
+| SaveAndGetStream | 1 MB | 14.46 ms | 79.89 KB |
+| SaveStream | 10 MB | 38.99 ms | 871.05 KB |
+| SaveBytes | 10 MB | 38.18 ms | **717.54 KB** |
+| SaveAndGetBytes | 10 MB | 56.02 ms | 21,204.23 KB |
+| SaveString | 10 MB | **37.91 ms** | 966.26 KB |
+| SaveAndGetString | 10 MB | 61.96 ms | 42,039.98 KB |
+| SaveAndCopyTo | 10 MB | 57.88 ms | 1,368.13 KB |
+| SaveAndGetStream | 10 MB | 51.17 ms | 723.36 KB |
 
 
 ### FileShare Persister
 
 | Method | DataSize | Mean | Allocated |
 |---|---|---:|---:|
-| SaveStream | 1 KB | 0.95 ms | **68.16 KB** |
-| SaveBytes | 1 KB | **0.94 ms** | **68.16 KB** |
-| SaveAndGetBytes | 1 KB | 1.16 ms | 70.98 KB |
-| SaveString | 1 KB | 1.23 ms | 139.78 KB |
-| SaveAndGetString | 1 KB | 1.56 ms | 235.44 KB |
-| SaveAndCopyTo | 1 KB | 1.16 ms | 69.97 KB |
-| SaveAndGetStream | 1 KB | 1.12 ms | 69.54 KB |
-| SaveStream | 100 KB | 0.96 ms | **3.84 KB** |
-| SaveBytes | 100 KB | **0.92 ms** | **3.84 KB** |
-| SaveAndGetBytes | 100 KB | 1.12 ms | 105.73 KB |
-| SaveString | 100 KB | 1.33 ms | 140.09 KB |
-| SaveAndGetString | 100 KB | 2.07 ms | 631.63 KB |
-| SaveAndCopyTo | 100 KB | 1.20 ms | 5.66 KB |
-| SaveAndGetStream | 100 KB | 1.13 ms | 5.23 KB |
-| SaveStream | 1 MB | 1.25 ms | **3.84 KB** |
-| SaveBytes | 1 MB | **1.19 ms** | **3.84 KB** |
-| SaveAndGetBytes | 1 MB | 1.65 ms | 1,029.73 KB |
-| SaveString | 1 MB | 1.93 ms | 141.30 KB |
-| SaveAndGetString | 1 MB | 5.41 ms | 4,392.16 KB |
-| SaveAndCopyTo | 1 MB | 1.65 ms | 5.66 KB |
-| SaveAndGetStream | 1 MB | 1.34 ms | 5.23 KB |
-| SaveStream | 10 MB | 2.96 ms | **3.84 KB** |
-| SaveBytes | 10 MB | **2.92 ms** | **3.84 KB** |
-| SaveAndGetBytes | 10 MB | 5.76 ms | 10,245.73 KB |
-| SaveString | 10 MB | 8.55 ms | 153.48 KB |
-| SaveAndGetString | 10 MB | 42.88 ms | 41,985.70 KB |
-| SaveAndCopyTo | 10 MB | 5.99 ms | 5.66 KB |
-| SaveAndGetStream | 10 MB | 3.13 ms | 5.23 KB |
+| SaveStream | 1 KB | **0.92 ms** | **3.77 KB** |
+| SaveBytes | 1 KB | **0.92 ms** | **3.77 KB** |
+| SaveAndGetBytes | 1 KB | 1.03 ms | 6.87 KB |
+| SaveString | 1 KB | 1.16 ms | 14.62 KB |
+| SaveAndGetString | 1 KB | 1.39 ms | 30.29 KB |
+| SaveAndCopyTo | 1 KB | 1.13 ms | 69.62 KB |
+| SaveAndGetStream | 1 KB | 1.05 ms | 5.25 KB |
+| SaveStream | 100 KB | 0.97 ms | **3.77 KB** |
+| SaveBytes | 100 KB | **0.92 ms** | **3.77 KB** |
+| SaveAndGetBytes | 100 KB | 1.15 ms | 129.91 KB |
+| SaveString | 100 KB | 1.30 ms | 75.92 KB |
+| SaveAndGetString | 100 KB | 1.93 ms | 503.33 KB |
+| SaveAndCopyTo | 100 KB | 1.15 ms | 5.59 KB |
+| SaveAndGetStream | 100 KB | 1.03 ms | 5.25 KB |
+| SaveStream | 1 MB | **1.17 ms** | **3.77 KB** |
+| SaveBytes | 1 MB | 1.21 ms | **3.77 KB** |
+| SaveAndGetBytes | 1 MB | 1.63 ms | 1,029.80 KB |
+| SaveString | 1 MB | 1.88 ms | 77.13 KB |
+| SaveAndGetString | 1 MB | 6.10 ms | 4,263.78 KB |
+| SaveAndCopyTo | 1 MB | 1.64 ms | 5.59 KB |
+| SaveAndGetStream | 1 MB | 1.27 ms | 5.25 KB |
+| SaveStream | 10 MB | 3.39 ms | **3.77 KB** |
+| SaveBytes | 10 MB | **2.98 ms** | **3.77 KB** |
+| SaveAndGetBytes | 10 MB | 5.36 ms | 10,245.87 KB |
+| SaveString | 10 MB | 7.19 ms | 89.24 KB |
+| SaveAndGetString | 10 MB | 42.06 ms | 41,857.87 KB |
+| SaveAndCopyTo | 10 MB | 5.87 ms | 5.59 KB |
+| SaveAndGetStream | 10 MB | 3.32 ms | 5.25 KB |
 
 
 ### Azure Blob Storage Persister
@@ -172,18 +172,18 @@ None of them send a message. Both approaches send the same message, without the 
 
 | Method | DataSize | Mean | Ratio | Allocated | Alloc Ratio |
 |---|---|---:|---:|---:|---:|
-| ClaimCheck | 1 KB | **0.57 ms** | **1.00** | **10.47 KB** | **1.00** |
-| AttachmentsBytes | 1 KB | 1.24 ms | 2.18 | 72.01 KB | 6.88 |
-| AttachmentsStream | 1 KB | 1.23 ms | 2.16 | 95.35 KB | 9.11 |
-| ClaimCheck | 100 KB | **0.66 ms** | **1.00** | 237.16 KB | 1.00 |
-| AttachmentsBytes | 100 KB | 1.27 ms | 1.93 | 106.70 KB | 0.45 |
-| AttachmentsStream | 100 KB | 1.31 ms | 1.99 | **6.99 KB** | **0.03** |
-| ClaimCheck | 1 MB | 2.13 ms | 1.00 | 2,393.16 KB | 1.000 |
-| AttachmentsBytes | 1 MB | 1.74 ms | 0.82 | 1,030.77 KB | 0.431 |
-| AttachmentsStream | 1 MB | **1.63 ms** | **0.76** | **6.99 KB** | **0.003** |
-| ClaimCheck | 10 MB | 15.59 ms | 1.00 | 23,897.16 KB | 1.000 |
-| AttachmentsBytes | 10 MB | 5.81 ms | 0.37 | 10,246.70 KB | 0.429 |
-| AttachmentsStream | 10 MB | **5.35 ms** | **0.34** | **6.99 KB** | **0.000** |
+| ClaimCheck | 1 KB | **0.55 ms** | **1.00** | 10.47 KB | 1.00 |
+| AttachmentsBytes | 1 KB | 1.17 ms | 2.11 | 7.90 KB | 0.75 |
+| AttachmentsStream | 1 KB | 1.17 ms | 2.13 | **7.02 KB** | **0.67** |
+| ClaimCheck | 100 KB | **0.72 ms** | **1.00** | 237.16 KB | 1.00 |
+| AttachmentsBytes | 100 KB | 1.13 ms | 1.59 | 106.90 KB | 0.45 |
+| AttachmentsStream | 100 KB | 1.22 ms | 1.71 | **7.02 KB** | **0.03** |
+| ClaimCheck | 1 MB | 2.08 ms | 1.00 | 2,393.16 KB | 1.000 |
+| AttachmentsBytes | 1 MB | 1.62 ms | 0.78 | 1,030.90 KB | 0.431 |
+| AttachmentsStream | 1 MB | **1.51 ms** | **0.73** | **7.02 KB** | **0.003** |
+| ClaimCheck | 10 MB | 17.92 ms | 1.00 | 23,897.16 KB | 1.000 |
+| AttachmentsBytes | 10 MB | 5.53 ms | 0.31 | 10,246.90 KB | 0.429 |
+| AttachmentsStream | 10 MB | **5.23 ms** | **0.29** | **7.02 KB** | **0.000** |
 
 
 ### Azure Blob Storage (NServiceBus.DataBus.AzureBlobStorage)
@@ -213,10 +213,10 @@ NServiceBus has no SQL Server claim check. The [SQL Server transport](https://do
 
 ## Key Insights
 
- * **FileShare is the fastest persister**: saving 10 MB takes about 3 ms on FileShare, 20 ms on Azure Blob Storage (in-memory Azurite on the same machine) and 377 ms on SQL.
- * **Streaming reads keep memory flat**: at 10 MB, `SaveAndGetStream` allocates about 715 KB (SQL), 5 KB (FileShare) and 51 KB (Azure Blob Storage). `SaveAndGetBytes` allocates about 21 MB, 10 MB and 10 MB, because the data is copied into a byte array.
- * **`SaveStream` keeps memory bounded**: at 10 MB, saving a non-seekable stream allocates about 897 KB on SQL and 119 KB on Azure Blob Storage, because the data is written as it is read. On Azure Blob Storage it takes longer than saving a seekable stream (100 ms compared with 20 ms).
+ * **FileShare is the fastest persister**: saving 10 MB takes about 3 ms on FileShare, 20 ms on Azure Blob Storage (in-memory Azurite on the same machine) and 38 ms on SQL (LocalDb on the same machine).
+ * **Streaming reads keep memory flat**: at 10 MB, `SaveAndGetStream` allocates about 723 KB (SQL), 5 KB (FileShare) and 51 KB (Azure Blob Storage). `SaveAndGetBytes` allocates about 21 MB, 10 MB and 10 MB, because the data is copied into a byte array.
+ * **`SaveStream` keeps memory bounded**: at 10 MB, saving a non-seekable stream allocates about 871 KB on SQL and 119 KB on Azure Blob Storage, because the data is written as it is read. On Azure Blob Storage it takes longer than saving a seekable stream (100 ms compared with 20 ms).
  * **String round trips are expensive**: `SaveAndGetString` at 10 MB allocates about 41 MB (SQL and FileShare) and 52 MB (Azure Blob Storage), from encoding and decoding.
- * **The claim check holds the whole payload in memory, twice**: it allocates about 2.3 times the payload (23 MB at 10 MB), for the serialized base64 JSON on send and the deserialized array on receive. `AttachmentsStream` allocates 7 KB on FileShare from 100 KB up, and at most 115 KB on Azure Blob Storage.
- * **Small payloads are faster with the FileShare claim check**: at 1 KB and 100 KB it takes about half the time of Attachments, because it writes one file, where Attachments creates a directory, the data file and an expiry file. From 1 MB Attachments is faster, and about three times faster at 10 MB.
+ * **The claim check holds the whole payload in memory, twice**: it allocates about 2.3 times the payload (23 MB at 10 MB), for the serialized base64 JSON on send and the deserialized array on receive. `AttachmentsStream` allocates 7 KB on FileShare at every size, and at most 115 KB on Azure Blob Storage.
+ * **Small payloads are faster with the FileShare claim check**: it takes about half the time of Attachments at 1 KB, and 60% at 100 KB, because it writes one file, where Attachments creates a directory, the data file and an expiry file. From 1 MB Attachments is faster, and about three times faster at 10 MB.
  * **Attachments are faster than the Azure Blob Storage claim check at every size**: at 10 MB they take 29 to 40 ms compared with 48 ms.
