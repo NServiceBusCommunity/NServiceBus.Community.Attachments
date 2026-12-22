@@ -17,7 +17,7 @@ public partial class Persister
             }
 
             var expiry = ParseExpiry(Path.GetFileNameWithoutExtension(expiryFile));
-            if (expiry > dateTime)
+            if (expiry < dateTime)
             {
                 Directory.GetParent(expiryFile)!.Delete(true);
             }
