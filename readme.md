@@ -53,9 +53,11 @@ Thanks to all the backing developers. Support this project by [becoming a patron
     * [Read on demand](#read-on-demand)
     * [Memory usage](#memory-usage)
     * [Variety of data APIs](#variety-of-data-apis)
+    * [API ergonomics](#api-ergonomics)
     * [Performance](#performance)
   * [Compared to the Azure Storage claim check (formerly the DataBus)](#compared-to-the-azure-storage-claim-check-formerly-the-databus)
     * [Performance](#performance-1)
+  * [SQL Server performance](#sql-server-performance)
   * [SQL](#sql)
   * [FileShare](#fileshare)
   * [Azure Blob Storage](#azure-blob-storage)
@@ -101,12 +103,65 @@ With the claim check all binary data is read every message received. This is irr
 
 ### Memory usage
 
-With the claim check all data items are placed into byte arrays. This means that memory needs to be allocated to store those arrays on either reading or writing. With NServiceBus.Attachments data can be streamed and processed in an async manner. This can significantly decrease the memory pressure on an endpoint.
+With the claim check each property is serialized into memory when sent, and read back and deserialized in full when received. So the whole value is in memory on both sides. With NServiceBus.Attachments data can be streamed and processed in an async manner. This can significantly decrease the memory pressure on an endpoint.
 
 
 ### Variety of data APIs
 
-With the claim check the only interaction is via byte arrays. NServiceBus.Attachments supports reading and writing using streams, byte arrays, or string.
+The claim check stores typed message properties: a `ClaimCheckProperty<T>`, or a property matched by a convention, of any type its serializer supports. The default serializer is System.Text.Json, so a byte array is stored as base64. NServiceBus.Attachments supports reading and writing using streams, byte arrays, or strings.
+
+
+### API ergonomics
+
+Sending and receiving a PDF with the claim check:
+
+```cs
+public class CreateReport : ICommand
+{
+    public ClaimCheckProperty<byte[]> Pdf { get; set; }
+}
+
+// Sending handler
+await context.Send(new CreateReport
+{
+    Pdf = new(pdfBytes)
+});
+
+// Receiving handler. Pdf was read from storage before Handle was called
+var pdf = message.Pdf.Value;
+```
+
+And with Attachments:
+
+```cs
+public class CreateReport : ICommand;
+
+// Sending handler
+var options = new SendOptions();
+options.Attachments().AddBytes("pdf", pdfBytes);
+await context.Send(new CreateReport(), options);
+
+// Receiving handler. Nothing is read from storage until this line
+byte[] pdf = await context.Attachments().GetBytes("pdf", context.CancellationToken);
+```
+
+| | Claim check | Attachments |
+|---|---|---|
+| Where the data is declared | A property on the message type, so message assemblies reference `NServiceBus.ClaimCheck` (unless a convention is used) | Added by name to `SendOptions`, `PublishOptions` or `ReplyOptions`. Message types are unchanged |
+| Data types | Any type the serializer supports, as top level properties of the message | Streams, byte arrays, strings and files. Other types are serialized by the caller |
+| Number of items | Fixed by the message type | Any number per message, including a number only known at runtime (`Add(AttachmentFactory)`) |
+| Reading | Every property is read and deserialized before the handler runs | Read when the handler asks, as bytes, a string, a stream, `CopyTo` a target stream, or one at a time with `ProcessStreams` |
+| Writing large data | Serialized into memory first | Written to storage as it is produced, with `AddStream` and `System.IO.Pipelines` |
+| Metadata | None | A string dictionary per attachment |
+| Lifetime | Time to be received is passed to storage. `FileShareClaimCheck` never deletes files. `AzureClaimCheck` records a `ValidUntilUtc` blob metadata value when the message has one, and leaves deletion to the storage account | `timeToKeep` per endpoint or per attachment, and a cleanup task that deletes expired data |
+| Forwarding data to another message | The value is uploaded again | `DuplicateIncoming` and `AddFromIncoming` copy inside the storage |
+| Reading another message's data | No API for it | The `ForMessage` APIs, for example `GetBytesForMessage` |
+| Transactions | Writes suppress the ambient transaction | SQL writes can share the transport or persistence transaction, so they roll back with the handler |
+| Unit testing | Set the property on the message | Inject a mock for incoming attachments, and read outgoing attachments from the recorded send options |
+| Use outside of NServiceBus | Not supported | The Raw packages |
+| Storage | File share and Azure Blob Storage, or a custom `IClaimCheck` | SQL Server, file share and Azure Blob Storage |
+
+The claim check is simpler when one small value of the message belongs with the message contract: the data is a typed property, handlers do nothing to read it, and tests set the property. Attachments suit data that is large, optional for some handlers, or of a number not known at compile time. They also suit data that needs metadata, a lifetime, or forwarding to other messages.
 
 
 ### Performance
@@ -162,6 +217,22 @@ Memory allocated:
 | 10 MB | 23.5 MB | **115 KB** |
 
 Attachments are faster at every payload size, and allocate at most 115 KB, where the claim check allocates more than twice the payload. The claim check also reads the whole blob into a pooled buffer before it deserializes it. The pool reuses those buffers, so they don't show in these numbers, but the whole payload is in memory on every receive.
+
+
+## SQL Server performance
+
+There is no claim check for SQL Server to compare with. Particular ships claim check storage for a file share, in NServiceBus.ClaimCheck, and for Azure Blob Storage, in NServiceBus.DataBus.AzureBlobStorage, but none for SQL Server. Without Attachments, the nearest option on SQL Server is to put the data in the message body. With the SQL Server transport the body is a column of the queue table, so the whole payload is read on every receive, and copied with the message to the audit and error queues. A byte array in a JSON message body is also stored as base64, a third larger.
+
+Each run saves a payload with the [SQL](/docs/sql.md) implementation and reads it back as a stream, against SQL Server LocalDB on the same machine. See the [full results](/docs/benchmarks.md#sql-persister).
+
+| Payload | Save | Save and read | Memory allocated, save and read |
+|---|---:|---:|---:|
+| 1 KB | 2.59 ms | 5.34 ms | 17 KB |
+| 100 KB | 3.33 ms | 6.42 ms | 26 KB |
+| 1 MB | 34.9 ms | 39.4 ms | 78 KB |
+| 10 MB | 367 ms | 386 ms | 715 KB |
+
+Memory stays well below the payload size, because the data is streamed to and from the `varbinary(max)` column.
 
 
 ## SQL

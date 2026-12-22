@@ -47,11 +47,29 @@ public class PersisterBenchmarks
     {
         database = sqlInstance.Build($"Bench{Interlocked.Increment(ref counter)}").GetAwaiter().GetResult();
         connection = database.Connection;
+        SizeFiles(connection);
         var dbName = new SqlConnectionStringBuilder(database.ConnectionString).InitialCatalog;
         persister = new(dbName);
         data = new byte[DataSize];
         Random.Shared.NextBytes(data);
         stringData = new('x', DataSize);
+    }
+
+    // LocalDb creates each database with a 512 KB log that grows 100 KB at a time,
+    // so without this the larger payloads mostly measure file growth.
+    // Production databases are rarely that small, so start every file at 64 MB.
+    static void SizeFiles(SqlConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            """
+            declare @sql nvarchar(max) = N'';
+            select @sql += N'alter database ' + quotename(db_name()) +
+                N' modify file (name = ' + quotename(name) + N', size = 64MB, filegrowth = 64MB);'
+            from sys.database_files;
+            exec sp_executesql @sql;
+            """;
+        command.ExecuteNonQuery();
     }
 
     [IterationCleanup]
