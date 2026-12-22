@@ -9,6 +9,6 @@
             factoryMethod: _ => new SendBehavior(persister, timeToKeep))
     {
         InsertAfter("MutateOutgoingMessages");
-        InsertBefore("ApplyTimeToBeReceived");
+        InsertAfter("ApplyTimeToBeReceived");
     }
 }
