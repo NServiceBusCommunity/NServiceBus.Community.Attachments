@@ -1,0 +1,26 @@
+
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>NServiceBus.Community.Attachments.AzureBlob.Raw</AssemblyName>
+    <PackageName>NServiceBus.Community.Attachments.AzureBlob.Raw</PackageName>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <DefineConstants>$(DefineConstants);AzureBlob;Raw</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Attachments.AzureBlob\Persister\*.cs" />
+    <Compile Include="..\Shared\AttachmentInfo.cs" />
+    <Compile Include="..\Shared\MetadataSerializer.cs" />
+    <Compile Include="..\Shared\Incoming\AttachmentStream.cs" />
+    <Compile Include="..\Shared\Incoming\AttachmentString.cs" />
+    <Compile Include="..\Shared\Incoming\AttachmentBytes.cs" />
+    <Compile Include="..\Shared\Incoming\IAttachment.cs" />
+    <Compile Include="..\Shared\Extensions.cs" />
+    <Compile Include="..\Shared\Guard.cs" />
+
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <PackageReference Include="ConfigureAwait.Fody" PrivateAssets="All" />
+    <PackageReference Include="Fody" PrivateAssets="all" />
+    <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
+    <PackageReference Include="Sbom" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

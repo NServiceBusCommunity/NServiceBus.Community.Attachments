@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-NServiceBus.Community.Attachments provides streaming-based attachment functionality for NServiceBus messaging. It offers two implementations:
+NServiceBus.Community.Attachments provides streaming-based attachment functionality for NServiceBus messaging. It offers three implementations:
 - **FileShare**: Stores attachments on a network file share
 - **SQL**: Stores attachments in SQL Server using `varbinary` columns
+- **AzureBlob**: Stores attachments in an Azure Blob Storage container, one block blob per attachment
 
 This is a community-backed extension requiring OpenCollective patronage.
 
@@ -19,6 +20,7 @@ dotnet build src --configuration Release
 # Run all tests (use --project, not positional arg)
 dotnet test --project src/Attachments.Sql.Tests --configuration Release
 dotnet test --project src/Attachments.FileShare.Tests --configuration Release
+dotnet test --project src/Attachments.AzureBlob.Tests --configuration Release
 
 # Run a single test by name
 dotnet test --project src/Attachments.Sql.Tests --configuration Release --filter "FullyQualifiedName~TestClassName.TestMethodName"
@@ -27,6 +29,7 @@ dotnet test --project src/Attachments.Sql.Tests --configuration Release --filter
 **Prerequisites**:
 - .NET SDK 10.0.102 (preview) - specified in `src/global.json`
 - SQL Server LocalDB for SQL tests (via [LocalDb](https://github.com/SimonCropp/LocalDb))
+- [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) on its default blob port (10000) for AzureBlob tests, e.g. `npx --package azurite azurite-blob --skipApiVersionCheck --loose`. Set `AzureStorageConnectionString` to test against a real account instead
 
 ## Project Structure
 
@@ -36,6 +39,8 @@ src/
 ├── Attachments.FileShare.Raw/  # Low-level FileShare APIs (no NServiceBus dependency)
 ├── Attachments.Sql/            # SQL Server implementation
 ├── Attachments.Sql.Raw/        # Low-level SQL APIs (no NServiceBus dependency)
+├── Attachments.AzureBlob/      # Azure Blob Storage implementation
+├── Attachments.AzureBlob.Raw/  # Low-level Azure Blob Storage APIs (no NServiceBus dependency)
 ├── Shared/                     # Shared code (as a shared project, not compiled separately)
 ├── Helpers/                    # Utility library
 ├── *.Tests/                    # Test projects
@@ -45,7 +50,7 @@ src/
 ## Architecture
 
 ### Pipeline Integration
-Both implementations integrate with NServiceBus via pipeline behaviors:
+All implementations integrate with NServiceBus via pipeline behaviors:
 - `AttachmentFeature` - Feature registration with NServiceBus
 - `SendBehavior` / `ReceiveBehavior` - Pipeline behaviors for outgoing/incoming messages
 - Extension methods on `EndpointConfiguration` for setup (`EnableAttachments`)

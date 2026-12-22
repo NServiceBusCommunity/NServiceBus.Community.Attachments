@@ -7,6 +7,9 @@ namespace NServiceBus.Attachments
 #if Sql
 .Sql.Testing
 #endif
+#if AzureBlob
+.AzureBlob.Testing
+#endif
 ;
 
 /// <summary>
