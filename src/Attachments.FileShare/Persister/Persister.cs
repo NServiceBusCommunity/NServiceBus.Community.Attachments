@@ -57,18 +57,57 @@ public partial class Persister :
             return;
         }
 
-        throw new($"Could not find attachment. MessageId:{messageId}, Name:{name}, Path:{path}");
+        throw NotFound(path, messageId, name);
     }
 
-    static void ThrowIfDirectoryExists(string path, string messageId, string name)
+    static Exception NotFound(string path, string messageId, string name) =>
+        new($"Could not find attachment. MessageId:{messageId}, Name:{name}, Path:{path}");
+
+    static bool IsNotFound(Exception exception) =>
+        exception is FileNotFoundException or DirectoryNotFoundException;
+
+    // Opening the file is what detects a missing attachment, which saves a separate existence check
+    static FileStream OpenData(string dataFile, string messageId, string name)
     {
-        if (!Directory.Exists(path))
+        try
         {
-            return;
+            return FileHelpers.OpenRead(dataFile);
         }
-
-        throw new($"Attachment already exists. MessageId:{messageId}, Name:{name}, Path:{path}");
+        catch (Exception exception) when (IsNotFound(exception))
+        {
+            throw NotFound(dataFile, messageId, name);
+        }
     }
+
+    static async Task<byte[]> ReadData(string dataFile, string messageId, string name, Cancel cancel)
+    {
+        try
+        {
+            return await FileHelpers.ReadBytes(cancel, dataFile);
+        }
+        catch (Exception exception) when (IsNotFound(exception))
+        {
+            throw NotFound(dataFile, messageId, name);
+        }
+    }
+
+    // Creating the data file is what detects an existing attachment. That saves a separate
+    // existence check, and of two concurrent saves of the same attachment only one can succeed
+    static FileStream CreateData(string attachmentDirectory, string dataFile, string messageId, string name, int bufferSize)
+    {
+        try
+        {
+            return FileHelpers.OpenWrite(dataFile, bufferSize);
+        }
+        catch (IOException) when (File.Exists(dataFile))
+        {
+            throw new Exception($"Attachment already exists. MessageId:{messageId}, Name:{name}, Path:{attachmentDirectory}");
+        }
+    }
+
+    // Reading metadata.json is deferred until the metadata is used, since most reads never use it
+    static IReadOnlyDictionary<string, string> LazyMetadata(string attachmentDirectory) =>
+        new LazyMetadata(GetMetadataFile(attachmentDirectory));
 
     static async Task<IReadOnlyDictionary<string, string>> ReadMetadata(string attachmentDirectory, Cancel cancel = default)
     {
@@ -96,7 +135,8 @@ public partial class Persister :
         }
 
         var metadataFile = GetMetadataFile(attachmentDirectory);
-        await using var stream = FileHelpers.OpenWrite(metadataFile);
+        // The serializer buffers its own writes
+        await using var stream = FileHelpers.OpenWrite(metadataFile, FileHelpers.Unbuffered);
         await MetadataSerializer.Serialize(stream, metadata, cancel);
     }
 }

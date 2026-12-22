@@ -18,8 +18,7 @@ public partial class Persister
             var dataFile = GetDataFile(attachmentDirectory);
             var attachmentName = Directory.GetParent(dataFile)!.Name;
             var read = FileHelpers.OpenRead(dataFile);
-            var metadata = await ReadMetadata(attachmentDirectory, cancel);
-            await using var attachment = new AttachmentStream(attachmentName, read, read.Length, metadata);
+            await using var attachment = new AttachmentStream(attachmentName, read, read.Length, LazyMetadata(attachmentDirectory));
             await action(attachment, cancel);
         }
     }
@@ -30,13 +29,10 @@ public partial class Persister
         Guard.AgainstNullOrEmpty(messageId);
         Guard.AgainstNullOrEmpty(name);
         var attachmentDirectory = GetAttachmentDirectory(messageId, name);
-        ThrowIfDirectoryNotFound(attachmentDirectory, messageId);
         cancel.ThrowIfCancellationRequested();
         var dataFile = GetDataFile(attachmentDirectory);
-        ThrowIfFileNotFound(dataFile, messageId, name);
-        var read = FileHelpers.OpenRead(dataFile);
-        var metadata = await ReadMetadata(attachmentDirectory, cancel);
-        await using var attachment = new AttachmentStream(name, read, read.Length, metadata);
+        var read = OpenData(dataFile, messageId, name);
+        await using var attachment = new AttachmentStream(name, read, read.Length, LazyMetadata(attachmentDirectory));
         await action(attachment, cancel);
     }
 }

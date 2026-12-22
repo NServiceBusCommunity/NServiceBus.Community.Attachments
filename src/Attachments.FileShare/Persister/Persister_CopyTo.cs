@@ -7,13 +7,13 @@
 public partial class Persister
 {
     /// <inheritdoc />
-    public virtual Task CopyTo(string messageId, string name, Stream target, Cancel cancel = default)
+    public virtual async Task CopyTo(string messageId, string name, Stream target, Cancel cancel = default)
     {
         Guard.AgainstNullOrEmpty(messageId);
         Guard.AgainstNullOrEmpty(name);
         var attachmentDirectory = GetAttachmentDirectory(messageId, name);
         var dataFile = GetDataFile(attachmentDirectory);
-        ThrowIfFileNotFound(dataFile, messageId, name);
-        return FileHelpers.CopyTo(target, cancel, dataFile);
+        await using var fileStream = OpenData(dataFile, messageId, name);
+        await fileStream.CopyToAsync(target, FileHelpers.CopyBufferSize, cancel);
     }
 }

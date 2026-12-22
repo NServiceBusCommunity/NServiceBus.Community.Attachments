@@ -6,16 +6,34 @@
 
 public partial class Persister
 {
-    /// <inheritdoc />
     public virtual Task SaveStream(string messageId, string name, DateTime expiry, Stream stream, IReadOnlyDictionary<string, string>? metadata = null, Cancel cancel = default)
     {
         Guard.AgainstNullOrEmpty(messageId);
         Guard.AgainstNullOrEmpty(name);
         stream.MoveToStart();
-        return Save(messageId, name, expiry, metadata, (fileStream, cancel) => stream.CopyToAsync(fileStream, 4096, cancel), cancel);
+        return Save(
+            messageId,
+            name,
+            expiry,
+            metadata,
+            StreamBufferSize(stream),
+            (fileStream, cancel) => stream.CopyToAsync(fileStream, cancel),
+            cancel);
     }
 
-    /// <inheritdoc />
+    static int StreamBufferSize(Stream stream)
+    {
+        // A stream of known length is copied in large writes, or a single write for a
+        // MemoryStream, so a file buffer would only add an allocation
+        if (stream.CanSeek)
+        {
+            return FileHelpers.Unbuffered;
+        }
+
+        // Reads from a stream such as a pipe can return small pieces, so batch the writes
+        return FileHelpers.WriteBufferSize;
+    }
+
     public virtual Task SaveString(string messageId, string name, DateTime expiry, string value, Encoding? encoding = null, IReadOnlyDictionary<string, string>? metadata = null, Cancel cancel = default)
     {
         Guard.AgainstNullOrEmpty(messageId);
@@ -27,6 +45,7 @@ public partial class Persister
             name,
             expiry,
             dictionary,
+            StringBufferSize(value, encoding),
             async (fileStream, _)  =>
             {
                 await using var writer = fileStream.BuildLeaveOpenWriter(encoding);
@@ -35,38 +54,32 @@ public partial class Persister
             cancel);
     }
 
+    static int StringBufferSize(string value, Encoding encoding)
+    {
+        // The writer flushes in small pieces, so batch them, but in no more than a small string needs
+        if (value.Length < FileHelpers.WriteBufferSize / 4)
+        {
+            return encoding.Preamble.Length + encoding.GetMaxByteCount(value.Length);
+        }
+
+        return FileHelpers.WriteBufferSize;
+    }
+
     async Task Save(
         string messageId,
         string? name,
         DateTime expiry,
         IReadOnlyDictionary<string, string>? metadata,
+        int bufferSize,
         Func<FileStream, Cancel, Task> action,
         Cancel cancel = default)
     {
         name ??= "default";
 
-        var attachmentDirectory = GetAttachmentDirectory(messageId, name);
-        ThrowIfDirectoryExists(attachmentDirectory, messageId, name);
-
-        Directory.CreateDirectory(attachmentDirectory);
-        var dataFile = Path.Combine(attachmentDirectory, "data");
-        expiry = expiry.ToUniversalTime();
-        var expiryFile = Path.Combine(attachmentDirectory, $"{expiry:yyyy-MM-ddTHHmm}.expiry");
-        await using (File.Create(expiryFile))
-        {
-        }
-
-        await WriteMetadata(attachmentDirectory, metadata, cancel);
-
-        await using var fileStream = FileHelpers.OpenWrite(dataFile);
+        await using var fileStream = await Create(messageId, name, expiry, metadata, bufferSize, cancel);
         await action(fileStream, cancel);
     }
 
-    /// <summary>
-    /// Open a writable <see cref="Stream"/> for an attachment, creating the directory and metadata files
-    /// up-front. The caller writes data and disposes the stream to commit. Used by the immediate-write API
-    /// to stream straight to disk during handler execution rather than via the deferred outgoing pipeline.
-    /// </summary>
     public virtual async Task<Stream> OpenSaveStream(
         string messageId,
         string name,
@@ -77,19 +90,39 @@ public partial class Persister
         Guard.AgainstNullOrEmpty(messageId);
         Guard.AgainstNullOrEmpty(name);
 
+        // The caller's writes can be any size, so batch them
+        return await Create(messageId, name, expiry, metadata, FileHelpers.WriteBufferSize, cancel);
+    }
+
+    async Task<FileStream> Create(
+        string messageId,
+        string name,
+        DateTime expiry,
+        IReadOnlyDictionary<string, string>? metadata,
+        int bufferSize,
+        Cancel cancel)
+    {
         var attachmentDirectory = GetAttachmentDirectory(messageId, name);
-        ThrowIfDirectoryExists(attachmentDirectory, messageId, name);
-
         Directory.CreateDirectory(attachmentDirectory);
-        var dataFile = Path.Combine(attachmentDirectory, "data");
-        expiry = expiry.ToUniversalTime();
-        var expiryFile = Path.Combine(attachmentDirectory, $"{expiry:yyyy-MM-ddTHHmm}.expiry");
-        await using (File.Create(expiryFile))
+        var dataFile = GetDataFile(attachmentDirectory);
+
+        // Created first, since it is what detects an existing attachment
+        var fileStream = CreateData(attachmentDirectory, dataFile, messageId, name, bufferSize);
+        try
         {
+            expiry = expiry.ToUniversalTime();
+            var expiryFile = Path.Combine(attachmentDirectory, $"{expiry:yyyy-MM-ddTHHmm}.expiry");
+            await using (File.Create(expiryFile))
+            {
+            }
+
+            await WriteMetadata(attachmentDirectory, metadata, cancel);
+            return fileStream;
         }
-
-        await WriteMetadata(attachmentDirectory, metadata, cancel);
-
-        return FileHelpers.OpenWrite(dataFile);
+        catch
+        {
+            await fileStream.DisposeAsync();
+            throw;
+        }
     }
 }

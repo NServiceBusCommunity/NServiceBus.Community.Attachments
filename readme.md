@@ -122,10 +122,11 @@ public class CreateReport : ICommand
 }
 
 // Sending handler
-await context.Send(new CreateReport
-{
-    Pdf = new(pdfBytes)
-});
+await context.Send(
+    new CreateReport
+    {
+        Pdf = new(pdfBytes)
+    });
 
 // Receiving handler. Pdf was read from storage before Handle was called
 var pdf = message.Pdf.Value;
@@ -145,21 +146,78 @@ await context.Send(new CreateReport(), options);
 byte[] pdf = await context.Attachments().GetBytes("pdf", context.CancellationToken);
 ```
 
-| | Claim check | Attachments |
-|---|---|---|
-| Where the data is declared | A property on the message type, so message assemblies reference `NServiceBus.ClaimCheck` (unless a convention is used) | Added by name to `SendOptions`, `PublishOptions` or `ReplyOptions`. Message types are unchanged |
-| Data types | Any type the serializer supports, as top level properties of the message | Streams, byte arrays, strings and files. Other types are serialized by the caller |
-| Number of items | Fixed by the message type | Any number per message, including a number only known at runtime (`Add(AttachmentFactory)`) |
-| Reading | Every property is read and deserialized before the handler runs | Read when the handler asks, as bytes, a string, a stream, `CopyTo` a target stream, or one at a time with `ProcessStreams` |
-| Writing large data | Serialized into memory first | Written to storage as it is produced, with `AddStream` and `System.IO.Pipelines` |
-| Metadata | None | A string dictionary per attachment |
-| Lifetime | Time to be received is passed to storage. `FileShareClaimCheck` never deletes files. `AzureClaimCheck` records a `ValidUntilUtc` blob metadata value when the message has one, and leaves deletion to the storage account | `timeToKeep` per endpoint or per attachment, and a cleanup task that deletes expired data |
-| Forwarding data to another message | The value is uploaded again | `DuplicateIncoming` and `AddFromIncoming` copy inside the storage |
-| Reading another message's data | No API for it | The `ForMessage` APIs, for example `GetBytesForMessage` |
-| Transactions | Writes suppress the ambient transaction | SQL writes can share the transport or persistence transaction, so they roll back with the handler |
-| Unit testing | Set the property on the message | Inject a mock for incoming attachments, and read outgoing attachments from the recorded send options |
-| Use outside of NServiceBus | Not supported | The Raw packages |
-| Storage | File share and Azure Blob Storage, or a custom `IClaimCheck` | SQL Server, file share and Azure Blob Storage |
+<table>
+<tr>
+<th width="20%"></th>
+<th width="40%">Claim check</th>
+<th width="40%">Attachments</th>
+</tr>
+<tr>
+<td>Where the data is declared</td>
+<td>A property on the message type, so message assemblies reference <code>NServiceBus.ClaimCheck</code> (unless a convention is used)</td>
+<td>Added by name to <code>SendOptions</code>, <code>PublishOptions</code> or <code>ReplyOptions</code>. Message types are unchanged</td>
+</tr>
+<tr>
+<td>Data types</td>
+<td>Any type the serializer supports, as top level properties of the message</td>
+<td>Streams, byte arrays, strings and files. Other types are serialized by the caller</td>
+</tr>
+<tr>
+<td>Number of items</td>
+<td>Fixed by the message type</td>
+<td>Any number per message, including a number only known at runtime (<code>Add(AttachmentFactory)</code>)</td>
+</tr>
+<tr>
+<td>Reading</td>
+<td>Every property is read and deserialized before the handler runs</td>
+<td>Read when the handler asks, as bytes, a string, a stream, <code>CopyTo</code> a target stream, or one at a time with <code>ProcessStreams</code></td>
+</tr>
+<tr>
+<td>Writing large data</td>
+<td>Serialized into memory first</td>
+<td>Written to storage as it is produced, with <code>AddStream</code> and <code>System.IO.Pipelines</code></td>
+</tr>
+<tr>
+<td>Metadata</td>
+<td>None</td>
+<td>A string dictionary per attachment</td>
+</tr>
+<tr>
+<td>Lifetime</td>
+<td>Time to be received is passed to storage. <code>FileShareClaimCheck</code> never deletes files. <code>AzureClaimCheck</code> records a <code>ValidUntilUtc</code> blob metadata value when the message has one, and leaves deletion to the storage account</td>
+<td><code>timeToKeep</code> per endpoint or per attachment, and a cleanup task that deletes expired data</td>
+</tr>
+<tr>
+<td>Forwarding data to another message</td>
+<td>The value is uploaded again</td>
+<td><code>DuplicateIncoming</code> and <code>AddFromIncoming</code> copy inside the storage</td>
+</tr>
+<tr>
+<td>Reading another message's data</td>
+<td>No API for it</td>
+<td>The <code>ForMessage</code> APIs, for example <code>GetBytesForMessage</code></td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>Writes suppress the ambient transaction</td>
+<td>SQL writes can share the transport or persistence transaction, so they roll back with the handler</td>
+</tr>
+<tr>
+<td>Unit testing</td>
+<td>Set the property on the message</td>
+<td>Inject a mock for incoming attachments, and read outgoing attachments from the recorded send options</td>
+</tr>
+<tr>
+<td>Use outside of NServiceBus</td>
+<td>Not supported</td>
+<td>The Raw packages</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>File share and Azure Blob Storage, or a custom <code>IClaimCheck</code></td>
+<td>SQL Server, file share and Azure Blob Storage</td>
+</tr>
+</table>
 
 The claim check is simpler when one small value of the message belongs with the message contract: the data is a typed property, handlers do nothing to read it, and tests set the property. Attachments suit data that is large, optional for some handlers, or of a number not known at compile time. They also suit data that needs metadata, a lifetime, or forwarding to other messages.
 
