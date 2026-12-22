@@ -165,7 +165,7 @@ Each benchmark sends a byte array and reads it back:
  * `AttachmentsBytes` saves the bytes as an attachment, then reads them into a byte array.
  * `AttachmentsStream` saves the bytes as an attachment, then reads them as a stream.
 
-None of them send a message. Both approaches send the same message, without the data. `Ratio` and `Alloc Ratio` are relative to `ClaimCheck`, so lower is better, and the lowest for each data size are in bold. See also [Compared to the DataBus](/readme.md#compared-to-the-databus) for the differences in behavior.
+None of them send a message. Both approaches send the same message, without the data. `Ratio` and `Alloc Ratio` are relative to `ClaimCheck`, so lower is better, and the lowest for each data size are in bold. See also [Compared to the claim check](/readme.md#compared-to-the-claim-check-formerly-the-databus) for the differences in behavior.
 
 
 ### FileShare (NServiceBus.ClaimCheck)
