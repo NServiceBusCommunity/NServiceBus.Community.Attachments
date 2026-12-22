@@ -327,7 +327,7 @@ var attachments = configuration.EnableAttachments(
     timeToKeep: TimeToKeep.Default);
 attachments.DisableCleanupTask();
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L47-L55' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableCleanupTask' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L45-L53' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableCleanupTask' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 

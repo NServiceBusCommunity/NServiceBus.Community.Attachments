@@ -1,6 +1,3 @@
-using Azure;
-using Azure.Storage.Blobs.Models;
-
 // Each test gets its own container, so tests can run in parallel. Containers are emptied rather than
 // deleted: Azure keeps a deleted container's name reserved for a while, so it can not be recreated
 // straight away.
@@ -21,7 +18,7 @@ public static class Containers
     {
         var container = await Get(name);
         await container.CreateIfNotExistsAsync();
-        await foreach (var blob in container.GetBlobsAsync(new GetBlobsOptions()))
+        await foreach (var blob in container.GetBlobsAsync(new()))
         {
             await container.DeleteBlobIfExistsAsync(blob.Name, DeleteSnapshotsOption.IncludeSnapshots);
         }

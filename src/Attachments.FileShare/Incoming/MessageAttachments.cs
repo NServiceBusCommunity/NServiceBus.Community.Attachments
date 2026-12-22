@@ -1,6 +1,4 @@
-﻿using NServiceBus.Attachments.FileShare;
-
-class MessageAttachments :
+﻿class MessageAttachments :
     IMessageAttachments
 {
     string messageId;

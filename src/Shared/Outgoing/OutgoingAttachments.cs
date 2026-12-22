@@ -1,14 +1,4 @@
-﻿#if FileShare
-using NServiceBus.Attachments.FileShare;
-#elif Sql
-using NServiceBus.Attachments.Sql;
-#elif AzureBlob
-using NServiceBus.Attachments.AzureBlob;
-#else
-using NServiceBus.Attachments;
-#endif
-
-class OutgoingAttachments :
+﻿class OutgoingAttachments :
     IOutgoingAttachments
 {
     internal Dictionary<string, Outgoing> Inner = new(StringComparer.OrdinalIgnoreCase);

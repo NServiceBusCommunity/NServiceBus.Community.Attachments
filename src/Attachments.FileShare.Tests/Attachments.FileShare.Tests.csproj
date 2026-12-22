@@ -16,7 +16,6 @@
     <ProjectReference Include="..\Attachments.FileShare\Attachments.FileShare.csproj" />
     <ProjectReference Include="..\Helpers\Helpers.csproj" />
     <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
-    <Using Include="NServiceBus.IMessageHandlerContext" Alias="HandlerContext" />
     <PackageReference Include="TUnit" />
   </ItemGroup>
 </Project>

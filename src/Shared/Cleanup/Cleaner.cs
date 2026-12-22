@@ -1,7 +1,4 @@
-﻿using NServiceBus.Features;
-using NServiceBus.Logging;
-
-class Cleaner(
+﻿class Cleaner(
     Func<Cancel, Task> cleanup,
     Action<string, Exception, Cancel> criticalError,
     TimeSpan frequencyToRunCleanup,

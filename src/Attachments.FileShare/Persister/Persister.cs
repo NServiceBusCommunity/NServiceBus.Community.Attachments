@@ -1,6 +1,4 @@
-﻿using System.Globalization;
-
-namespace NServiceBus.Attachments.FileShare
+﻿namespace NServiceBus.Attachments.FileShare
 #if Raw
     .Raw
 #endif

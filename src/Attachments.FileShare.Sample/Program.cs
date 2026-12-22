@@ -1,7 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using NServiceBus.Attachments.FileShare;
-
 var configuration = new EndpointConfiguration("Attachments.FileShare.Sample");
 configuration.EnableInstallers();
 configuration.UsePersistence<LearningPersistence>();

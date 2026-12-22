@@ -1,6 +1,3 @@
-using NServiceBus.Persistence.Sql;
-using TUnit.Core.Interfaces;
-
 public class ParallelLimit4 : IParallelLimit
 {
     public int Limit => 4;

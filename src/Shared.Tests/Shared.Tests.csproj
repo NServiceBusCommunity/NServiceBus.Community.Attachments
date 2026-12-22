@@ -16,7 +16,6 @@
     <PackageReference Include="Verify" />
     <ProjectReference Include="..\Helpers\Helpers.csproj" />
     <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
-    <Using Include="NServiceBus.IMessageHandlerContext" Alias="HandlerContext" />
     <PackageReference Include="TUnit" />
   </ItemGroup>
   <Import Project="..\Shared\Shared.projitems" Label="Shared" />

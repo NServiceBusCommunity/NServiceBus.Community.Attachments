@@ -1,6 +1,4 @@
-﻿using NServiceBus.Persistence.Sql;
-
-[assembly: SqlPersistenceSettings(
+﻿[assembly: SqlPersistenceSettings(
     MsSqlServerScripts = true,
     MySqlScripts = false,
     OracleScripts = false,

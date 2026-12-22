@@ -1,7 +1,3 @@
-using Azure.Storage.Blobs;
-using NServiceBus.Attachments.AzureBlob;
-using NServiceBus.Configuration.AdvancedExtensibility;
-
 namespace NServiceBus;
 
 /// <summary>

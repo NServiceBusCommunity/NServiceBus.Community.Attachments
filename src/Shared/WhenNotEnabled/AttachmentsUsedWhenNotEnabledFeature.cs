@@ -1,16 +1,4 @@
-﻿using NServiceBus.Features;
-
-#if FileShare
-using NServiceBus.Attachments.FileShare;
-#elif Sql
-using NServiceBus.Attachments.Sql;
-#elif AzureBlob
-using NServiceBus.Attachments.AzureBlob;
-#else
-using NServiceBus.Attachments;
-#endif
-
-class AttachmentsUsedWhenNotEnabledFeature :
+﻿class AttachmentsUsedWhenNotEnabledFeature :
     Feature
 {
 #pragma warning disable CS0618 // EnableByDefault is obsolete but still needed for this feature

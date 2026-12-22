@@ -1,8 +1,3 @@
-using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using NServiceBus.Attachments.Sql;
-
 class Program
 {
     static async Task Main()

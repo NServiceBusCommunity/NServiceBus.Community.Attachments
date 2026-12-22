@@ -1,10 +1,4 @@
-﻿using System.Transactions;
-using Microsoft.Data.SqlClient;
-using NServiceBus.Attachments.Sql;
-using NServiceBus.Pipeline;
-using NServiceBus.Transport;
-
-class ReceiveBehavior(Func<Cancel, Task<SqlConnection>> connectionBuilder, IPersister persister, bool useTransport, bool useSynchronizedStorage) :
+﻿class ReceiveBehavior(Func<Cancel, Task<SqlConnection>> connectionBuilder, IPersister persister, bool useTransport, bool useSynchronizedStorage) :
     Behavior<IInvokeHandlerContext>
 {
     StorageAccessor storageAccessor = new();

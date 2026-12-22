@@ -1,7 +1,4 @@
-﻿using NServiceBus.Attachments.FileShare;
-using NServiceBus.Pipeline;
-
-class ReceiveRegistration :
+﻿class ReceiveRegistration :
     RegisterStep
 {
     public ReceiveRegistration(IPersister persister)

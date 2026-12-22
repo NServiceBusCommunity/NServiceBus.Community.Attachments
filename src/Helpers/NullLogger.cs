@@ -1,6 +1,4 @@
-﻿using NServiceBus.Logging;
-
-public class NullLogger :
+﻿public class NullLogger :
     ILoggerFactory,
     ILog
 {

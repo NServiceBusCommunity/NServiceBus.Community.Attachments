@@ -1,11 +1,4 @@
-﻿using System.Transactions;
-using Microsoft.Data.SqlClient;
-using NServiceBus.Attachments.Sql;
-using NServiceBus.Logging;
-using NServiceBus.Pipeline;
-using NServiceBus.Transport;
-
-class DeleteBehavior(Func<Cancel, Task<SqlConnection>> connectionBuilder, IPersister persister) :
+﻿class DeleteBehavior(Func<Cancel, Task<SqlConnection>> connectionBuilder, IPersister persister) :
         Behavior<IIncomingPhysicalMessageContext>
 {
     static ILog log = LogManager.GetLogger("AttachmentDeleteBehavior");

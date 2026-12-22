@@ -1,9 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using System.Transactions;
-using NServiceBus.Pipeline;
-using NServiceBus.Transport;
-
-static class SqlTransportHelper
+﻿static class SqlTransportHelper
 {
     public static bool TryReadTransaction(this IOutgoingLogicalMessageContext context, [NotNullWhen(true)] out Transaction? transaction)
     {

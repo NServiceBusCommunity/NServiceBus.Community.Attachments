@@ -1,7 +1,3 @@
-using System.Transactions;
-using Microsoft.Data.SqlClient;
-using NServiceBus.Attachments.Sql;
-
 class SqlAttachmentState
 {
     Func<Cancel, Task<SqlConnection>> connectionFactory;

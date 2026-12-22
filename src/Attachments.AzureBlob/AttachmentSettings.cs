@@ -1,5 +1,3 @@
-using Azure.Storage.Blobs;
-
 namespace NServiceBus.Attachments.AzureBlob;
 
 /// <summary>

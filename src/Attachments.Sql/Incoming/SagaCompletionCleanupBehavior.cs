@@ -1,6 +1,3 @@
-using NServiceBus.Logging;
-using NServiceBus.Pipeline;
-
 // Deletes the attachments a saga owns (via TransferToSaga) once the saga completes.
 // Runs inside ReceiveBehavior so the SqlAttachmentState is available, and uses it so the delete
 // commits, or rolls back, with the rest of the handler.

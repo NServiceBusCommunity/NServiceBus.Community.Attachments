@@ -1,6 +1,4 @@
-﻿using NServiceBus.Pipeline;
-
-class UsedWhenNotEnabledRegistration :
+﻿class UsedWhenNotEnabledRegistration :
     RegisterStep
 {
     public UsedWhenNotEnabledRegistration()

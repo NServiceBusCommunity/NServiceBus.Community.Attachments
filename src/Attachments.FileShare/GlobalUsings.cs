@@ -1,0 +1,17 @@
+﻿global using Microsoft.Extensions.DependencyInjection;
+global using NServiceBus.Attachments;
+global using NServiceBus.Attachments.FileShare;
+global using NServiceBus.Configuration.AdvancedExtensibility;
+global using NServiceBus.Extensibility;
+global using NServiceBus.Features;
+global using NServiceBus.Logging;
+global using NServiceBus.Performance.TimeToBeReceived;
+global using NServiceBus.Pipeline;
+global using NServiceBus.Settings;
+global using NServiceBus.Transport;
+global using System.Globalization;
+global using System.IO.Pipelines;
+global using System.Text.Json;
+global using System.Text.Json.Serialization.Metadata;
+global using HandlerContext = NServiceBus.IMessageHandlerContext;
+global using Serializer = System.Text.Json.JsonSerializer;

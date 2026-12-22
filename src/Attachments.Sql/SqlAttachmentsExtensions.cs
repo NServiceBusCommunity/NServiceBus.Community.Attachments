@@ -1,10 +1,4 @@
-﻿using System.Data;
-using Microsoft.Data.SqlClient;
-using NServiceBus.Attachments.Sql;
-using NServiceBus.Configuration.AdvancedExtensibility;
-using NServiceBus.Settings;
-
-namespace NServiceBus;
+﻿namespace NServiceBus;
 
 /// <summary>
 /// Extensions to enable and configure attachments.

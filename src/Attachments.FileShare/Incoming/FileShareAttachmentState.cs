@@ -1,6 +1,4 @@
-﻿using NServiceBus.Attachments.FileShare;
-
-class FileShareAttachmentState
+﻿class FileShareAttachmentState
 {
     public readonly IPersister Persister;
 

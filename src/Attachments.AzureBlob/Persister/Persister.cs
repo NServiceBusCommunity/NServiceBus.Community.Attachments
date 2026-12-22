@@ -1,7 +1,3 @@
-using Azure;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-
 namespace NServiceBus.Attachments.AzureBlob
 #if Raw
     .Raw
@@ -71,15 +67,15 @@ public partial class Persister :
         };
 
     static bool IsNotFound(RequestFailedException exception) =>
-        exception.ErrorCode == BlobErrorCode.BlobNotFound.ToString();
+        exception.ErrorCode == BlobErrorCode.BlobNotFound;
 
     // A write conditioned on the blob not existing fails with one of these when it does.
     static bool IsAlreadyExists(RequestFailedException exception)
     {
         var errorCode = exception.ErrorCode;
-        return errorCode == BlobErrorCode.BlobAlreadyExists.ToString() ||
-               errorCode == BlobErrorCode.ConditionNotMet.ToString() ||
-               errorCode == BlobErrorCode.TargetConditionNotMet.ToString();
+        return errorCode == BlobErrorCode.BlobAlreadyExists ||
+               errorCode == BlobErrorCode.ConditionNotMet ||
+               errorCode == BlobErrorCode.TargetConditionNotMet;
     }
 
     static Exception NotFound(string messageId, string name, Exception inner) =>

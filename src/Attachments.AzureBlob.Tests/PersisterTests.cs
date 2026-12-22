@@ -338,7 +338,7 @@ public class PersisterTests
         var persister = await GetPersister();
         var encoding = Encoding.BigEndianUnicode;
         await persister.SaveString("theMessageId", "theName", defaultTestDate, "Sample", encoding, metadata);
-        var result = await persister.GetString("theMessageId", "theName", null);
+        var result = await persister.GetString("theMessageId", "theName");
         var encodingName = result.Metadata["encoding"];
         await Assert.That(encoding.WebName).IsEqualTo(encodingName);
         await Assert.That(result).IsEqualTo("Sample");

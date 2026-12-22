@@ -8,6 +8,5 @@
     <ProjectReference Include="..\Attachments.AzureBlob\Attachments.AzureBlob.csproj" />
     <ProjectReference Include="..\Helpers\Helpers.csproj" />
     <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
-    <Using Include="NServiceBus.IMessageHandlerContext" Alias="HandlerContext" />
   </ItemGroup>
 </Project>

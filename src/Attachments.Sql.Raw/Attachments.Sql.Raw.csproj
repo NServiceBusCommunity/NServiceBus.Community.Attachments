@@ -27,6 +27,5 @@
     <Compile Include="..\Shared\PositionTrackingStream.cs" />
     <Compile Include="..\Shared\Extensions.cs" />
     <EmbeddedResource Include="..\Attachments.Sql\Table.sql" LogicalName="Table.sql" />
-    <Using Include="System.Data.CommandBehavior" Static="True" />
   </ItemGroup>
 </Project>

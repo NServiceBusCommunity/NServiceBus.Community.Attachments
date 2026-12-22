@@ -1,6 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
-using NServiceBus.Attachments.Sql;
-// ReSharper disable ParameterHidesPrimaryConstructorParameter
+﻿// ReSharper disable ParameterHidesPrimaryConstructorParameter
 
 class MessageAttachmentsFromSqlFactory(SqlAttachmentState state, string messageId) :
     IMessageAttachments

@@ -1,5 +1,3 @@
-using NServiceBus.Attachments.Sql;
-
 namespace NServiceBus;
 
 /// <summary>

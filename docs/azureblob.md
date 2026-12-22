@@ -25,7 +25,7 @@ configuration.EnableAttachments(
     container,
     timeToKeep: _ => TimeSpan.FromDays(7));
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L11-L18' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobEnableAttachments' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L9-L16' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobEnableAttachments' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -43,7 +43,7 @@ configuration.EnableAttachments(
     container,
     timeToKeep: TimeToKeep.Default);
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L23-L30' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobEnableAttachmentsRecommended' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L21-L28' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobEnableAttachmentsRecommended' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -55,11 +55,11 @@ The `BlobContainerClient` can use any of the ways Azure Storage authenticates. F
 <a id='snippet-AzureBlobTokenCredential'></a>
 ```cs
 var container = new BlobContainerClient(
-    new Uri("https://myaccount.blob.core.windows.net/attachments"),
+    new("https://myaccount.blob.core.windows.net/attachments"),
     new DefaultAzureCredential());
 configuration.EnableAttachments(container, TimeToKeep.Default);
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L35-L42' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobTokenCredential' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L33-L40' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobTokenCredential' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 The identity needs the [Storage Blob Data Contributor](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/storage#storage-blob-data-contributor) role on the container.
@@ -84,7 +84,7 @@ var attachments = configuration.EnableAttachments(
     timeToKeep: TimeToKeep.Default);
 attachments.DisableInstaller();
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L60-L69' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableInstaller' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L58-L67' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableInstaller' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -121,7 +121,7 @@ await persister.SaveString(
     cancel: cancel);
 var attachment = await persister.GetString("theMessageId", "theName", cancel: cancel);
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L74-L85' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobRaw' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L72-L83' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobRaw' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -171,7 +171,7 @@ var attachments = configuration.EnableAttachments(
     timeToKeep: TimeToKeep.Default);
 attachments.DisableCleanupTask();
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L47-L55' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableCleanupTask' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L45-L53' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableCleanupTask' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 

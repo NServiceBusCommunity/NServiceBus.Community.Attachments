@@ -1,6 +1,3 @@
-using System.Transactions;
-using NServiceBus.Persistence.Sql;
-
 public class DtcTests
 {
     [Test]

@@ -1,7 +1,3 @@
-using NServiceBus.Attachments.AzureBlob;
-using NServiceBus.Features;
-using NServiceBus.Logging;
-
 class PurgeTask(IPersister persister) :
     FeatureStartupTask
 {
