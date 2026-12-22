@@ -1,8 +1,4 @@
-﻿using NServiceBus.Pipeline;
-using NServiceBus.Settings;
-using NServiceBus.Transport;
-
-static class NsbExtensions
+﻿static class NsbExtensions
 {
     public static bool PurgeOnStartup(this IReadOnlySettings settings)
     {

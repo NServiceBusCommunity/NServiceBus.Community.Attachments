@@ -1,17 +1,4 @@
-﻿// ReSharper disable once RedundantUsingDirective
-using NServiceBus.Attachments;
-
-#if FileShare
-using NServiceBus.Attachments.FileShare;
-#endif
-#if Sql
-using NServiceBus.Attachments.Sql;
-#endif
-#if AzureBlob
-using NServiceBus.Attachments.AzureBlob;
-#endif
-
-static class MockAttachmentExtensions
+﻿static class MockAttachmentExtensions
 {
     public static AttachmentStream ToAttachmentStream(this MockAttachment attachment)
     {

@@ -1,7 +1,3 @@
-using NServiceBus.Attachments.AzureBlob;
-using NServiceBus.Installation;
-using NServiceBus.Settings;
-
 // Creates the container when installers are enabled. Endpoints that can not create containers, for
 // example ones that connect with a SAS scoped to the container, use AttachmentSettings.DisableInstaller.
 class ContainerInstaller(IReadOnlySettings settings) :

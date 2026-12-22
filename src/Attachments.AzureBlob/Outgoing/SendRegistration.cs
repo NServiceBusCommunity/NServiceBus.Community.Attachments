@@ -1,7 +1,4 @@
-﻿using NServiceBus.Attachments.AzureBlob;
-using NServiceBus.Pipeline;
-
-class SendRegistration :
+﻿class SendRegistration :
     RegisterStep
 {
     public SendRegistration(IPersister persister, GetTimeToKeep timeToKeep)

@@ -25,7 +25,7 @@ configuration.EnableAttachments(
     container,
     timeToKeep: _ => TimeSpan.FromDays(7));
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L11-L18' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobEnableAttachments' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L9-L16' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobEnableAttachments' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -43,7 +43,7 @@ configuration.EnableAttachments(
     container,
     timeToKeep: TimeToKeep.Default);
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L23-L30' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobEnableAttachmentsRecommended' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L21-L28' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobEnableAttachmentsRecommended' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -55,11 +55,11 @@ The `BlobContainerClient` can use any of the ways Azure Storage authenticates. F
 <a id='snippet-AzureBlobTokenCredential'></a>
 ```cs
 var container = new BlobContainerClient(
-    new Uri("https://myaccount.blob.core.windows.net/attachments"),
+    new("https://myaccount.blob.core.windows.net/attachments"),
     new DefaultAzureCredential());
 configuration.EnableAttachments(container, TimeToKeep.Default);
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L35-L42' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobTokenCredential' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L33-L40' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobTokenCredential' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 The identity needs the [Storage Blob Data Contributor](https://learn.microsoft.com/azure/role-based-access-control/built-in-roles/storage#storage-blob-data-contributor) role on the container.
@@ -84,7 +84,7 @@ var attachments = configuration.EnableAttachments(
     timeToKeep: TimeToKeep.Default);
 attachments.DisableInstaller();
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L60-L69' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableInstaller' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L58-L67' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableInstaller' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -121,7 +121,7 @@ await persister.SaveString(
     cancel: cancel);
 var attachment = await persister.GetString("theMessageId", "theName", cancel: cancel);
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L74-L85' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobRaw' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L72-L83' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobRaw' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -171,7 +171,7 @@ var attachments = configuration.EnableAttachments(
     timeToKeep: TimeToKeep.Default);
 attachments.DisableCleanupTask();
 ```
-<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L47-L55' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableCleanupTask' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Attachments.AzureBlob.Tests/Snippets/Usage.cs#L45-L53' title='Snippet source file'>snippet source</a> | <a href='#snippet-AzureBlobDisableCleanupTask' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -205,6 +205,7 @@ The method `TimeToKeep.Default` provides a recommended default for for attachmen
 | `AddFromIncoming` | The outgoing data is produced by transforming an incoming attachment of the current message | Reads from incoming and writes to the outgoing pipe at the same time. No intermediate buffer (unless `bufferSource`/`bufferSink` is set). |
 | `OpenOutgoingAttachment` | The handler needs the converter's output values (e.g. a "truncated" flag) before composing the outgoing message | Streams straight to storage during handler execution. No intermediate buffer. |
 | `AddBytes` / `AddString` | Small payloads already in memory (config, metadata, small documents) | Full payload allocated in memory. |
+| `AddJson` | A typed value, read back with `GetJson` | Serialized with System.Text.Json straight into the `AddStream` pipe, so the JSON is never in memory in full. |
 | `Add(AttachmentFactory)` | Number of attachments not known at compile time | Dynamic. Each attachment uses the memory model of its content. |
 | `AddFile` | File on disk | Convenience wrapper over `AddStream`. |
 
@@ -324,6 +325,31 @@ class HandlerInstance :
 }
 ```
 <sup><a href='/src/Attachments.Sql.Tests/Snippets/Outgoing.cs#L66-L84' title='Snippet source file'>snippet source</a> | <a href='#snippet-OutgoingInstance' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+
+#### Add a value as JSON
+
+Use `AddJson` to send a typed value. It is serialized with System.Text.Json straight to storage when the message is sent. Pass `JsonSerializerOptions`, or a `JsonTypeInfo<T>` from a source generated `JsonSerializerContext`. Read it with [`GetJson`](#get-data-as-json).
+
+<!-- snippet: OutgoingJson -->
+<a id='snippet-OutgoingJson'></a>
+```cs
+class HandlerJson :
+    IHandleMessages<MyMessage>
+{
+    public Task Handle(MyMessage message, HandlerContext context)
+    {
+        var sendOptions = new SendOptions();
+        var attachments = sendOptions.Attachments();
+        attachments.AddJson(
+            name: "invoice",
+            value: new Invoice("invoice1", 12.5m));
+        return context.Send(new OtherMessage(), sendOptions);
+    }
+}
+```
+<sup><a href='/src/Attachments.Sql.Tests/Snippets/Outgoing.cs#L141-L157' title='Snippet source file'>snippet source</a> | <a href='#snippet-OutgoingJson' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 
@@ -620,6 +646,28 @@ class HandlerGetBytes :
 }
 ```
 <sup><a href='/src/Attachments.Sql.Tests/Snippets/Incoming.cs#L86-L99' title='Snippet source file'>snippet source</a> | <a href='#snippet-GetBytes-1' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+
+#### Get data as JSON
+
+Deserialize an attachment written with `AddJson`, with System.Text.Json, straight from storage. Takes `JsonSerializerOptions`, or a `JsonTypeInfo<T>` from a source generated `JsonSerializerContext`. `GetJsonForMessage` reads the attachment of another message.
+
+<!-- snippet: GetJson -->
+<a id='snippet-GetJson'></a>
+```cs
+class HandlerGetJson :
+    IHandleMessages<MyMessage>
+{
+    public async Task Handle(MyMessage message, HandlerContext context)
+    {
+        var attachments = context.Attachments();
+        var invoice = await attachments.GetJson<Invoice>("invoice", cancel: context.CancellationToken);
+        // use the invoice
+    }
+}
+```
+<sup><a href='/src/Attachments.Sql.Tests/Snippets/Incoming.cs#L118-L131' title='Snippet source file'>snippet source</a> | <a href='#snippet-GetJson' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 

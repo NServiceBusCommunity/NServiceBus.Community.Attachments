@@ -1,6 +1,4 @@
-﻿using NServiceBus.Attachments.AzureBlob;
-
-class MessageAttachments :
+﻿class MessageAttachments :
     IMessageAttachments
 {
     string messageId;

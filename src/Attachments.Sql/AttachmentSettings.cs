@@ -1,7 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
-using NServiceBus.Transport;
-
-namespace NServiceBus.Attachments.Sql;
+﻿namespace NServiceBus.Attachments.Sql;
 
 /// <summary>
 /// All settings for attachments

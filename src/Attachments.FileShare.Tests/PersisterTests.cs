@@ -298,6 +298,141 @@
         await Verify(persister.ReadAllInfo());
     }
 
+    [Test]
+    public async Task SaveExistingThrows()
+    {
+        var persister = GetPersister();
+        await persister.SaveStream("theMessageId", "theName", defaultTestDate, GetStream(), metadata);
+        var exception = await Catch(() => persister.SaveStream("theMessageId", "theName", defaultTestDate.AddDays(1), GetStream(6)));
+        await Assert.That(exception.Message).StartsWith("Attachment already exists. MessageId:theMessageId, Name:theName");
+
+        // The failed save leaves the original attachment untouched, with no second expiry file
+        var attachment = await persister.GetBytes("theMessageId", "theName");
+        await Assert.That((int)attachment.Bytes[0]).IsEqualTo(5);
+        await Assert.That(attachment.Metadata["key"]).IsEqualTo("value");
+        var directory = Path.GetFullPath("attachments/SaveExistingThrows/theMessageId/theName");
+        await Assert.That(Directory.GetFiles(directory, "*.expiry").Length).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task ConcurrentSavesOnlyOneSucceeds()
+    {
+        var persister = GetPersister();
+        var saves = Enumerable.Range(0, 10)
+            .Select(_ => Task.Run(async () =>
+            {
+                try
+                {
+                    await persister.SaveStream("theMessageId", "theName", defaultTestDate, GetStream((byte) _));
+                    return null;
+                }
+                catch (Exception exception)
+                {
+                    return exception;
+                }
+            }));
+        var exceptions = await Task.WhenAll(saves);
+        await Assert.That(exceptions.Count(_ => _ == null)).IsEqualTo(1);
+        foreach (var exception in exceptions.Where(_ => _ != null))
+        {
+            await Assert.That(exception!.Message).StartsWith("Attachment already exists.");
+        }
+    }
+
+    [Test]
+    public async Task ReadMissingThrows()
+    {
+        var persister = GetPersister();
+        await persister.SaveStream("theMessageId", "otherName", defaultTestDate, GetStream());
+        var reads = new List<Func<Task>>
+        {
+            () => persister.GetBytes("theMessageId", "theName"),
+            () => persister.GetMemoryStream("theMessageId", "theName"),
+            () => persister.GetStream("theMessageId", "theName"),
+            () => persister.CopyTo("theMessageId", "theName", new MemoryStream()),
+            () => persister.ProcessStream("theMessageId", "theName", (_, _) => Task.CompletedTask),
+            () => persister.GetBytes("missingMessageId", "theName"),
+            () => persister.GetStream("missingMessageId", "theName")
+        };
+        foreach (var read in reads)
+        {
+            var exception = await Catch(read);
+            await Assert.That(exception.Message).StartsWith("Could not find attachment. MessageId:");
+        }
+    }
+
+    [Test]
+    public async Task MetadataReadOnUse()
+    {
+        var persister = GetPersister();
+        await persister.SaveStream("theMessageId", "withMetadata", defaultTestDate, GetStream(), metadata);
+        await persister.SaveStream("theMessageId", "withoutMetadata", defaultTestDate, GetStream());
+
+        await using (var attachment = await persister.GetStream("theMessageId", "withMetadata"))
+        {
+            await Assert.That(attachment.Metadata["key"]).IsEqualTo("value");
+            await Assert.That(attachment.Metadata.Count).IsEqualTo(1);
+        }
+
+        await using (var attachment = await persister.GetStream("theMessageId", "withoutMetadata"))
+        {
+            await Assert.That(attachment.Metadata.Count).IsEqualTo(0);
+        }
+
+        var bytes = await persister.GetBytes("theMessageId", "withMetadata");
+        await Assert.That(bytes.Metadata.ContainsKey("key")).IsTrue();
+
+        await persister.ProcessStreams("theMessageId", async (attachment, _) =>
+        {
+            var expected = attachment.Name == "withMetadata" ? 1 : 0;
+            await Assert.That(attachment.Metadata.Count).IsEqualTo(expected);
+        });
+    }
+
+    [Test]
+    public async Task SaveStreamThatCannotSeek()
+    {
+        var persister = GetPersister();
+        var data = new byte[200 * 1024];
+        Random.Shared.NextBytes(data);
+        // No backpressure, so the whole payload can be written before anything reads it
+        var pipe = new System.IO.Pipelines.Pipe(new(pauseWriterThreshold: 0));
+        await pipe.Writer.WriteAsync(data);
+        await pipe.Writer.CompleteAsync();
+        var stream = pipe.Reader.AsStream();
+        await Assert.That(stream.CanSeek).IsFalse();
+
+        await persister.SaveStream("theMessageId", "theName", defaultTestDate, stream);
+
+        var result = await persister.GetBytes("theMessageId", "theName");
+        await Assert.That(result.Bytes.SequenceEqual(data)).IsTrue();
+    }
+
+    [Test]
+    public async Task SaveLargeString()
+    {
+        var persister = GetPersister();
+        var value = string.Concat(Enumerable.Repeat("Größe ", 10_000));
+        await persister.SaveString("theMessageId", "theName", defaultTestDate, value);
+
+        var result = await persister.GetString("theMessageId", "theName", null);
+        await Assert.That(result.Value).IsEqualTo(value);
+    }
+
+    static async Task<Exception> Catch(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception exception)
+        {
+            return exception;
+        }
+
+        throw new("Expected an exception");
+    }
+
     static Stream GetStream(byte content = 5)
     {
         var stream = new MemoryStream();

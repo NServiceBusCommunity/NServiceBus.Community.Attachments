@@ -1,8 +1,3 @@
-using Azure.Storage.Blobs;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using NServiceBus.Attachments.AzureBlob;
-
 // Uses Azurite, the local Azure Storage emulator: https://learn.microsoft.com/azure/storage/common/storage-use-azurite
 var container = new BlobContainerClient("UseDevelopmentStorage=true", "attachments");
 

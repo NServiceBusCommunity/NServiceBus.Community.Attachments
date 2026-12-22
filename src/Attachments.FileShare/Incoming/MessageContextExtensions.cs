@@ -1,6 +1,4 @@
-﻿using NServiceBus.Attachments.FileShare;
-
-namespace NServiceBus;
+﻿namespace NServiceBus;
 
 /// <summary>
 /// Contextual extensions to manipulate attachments.

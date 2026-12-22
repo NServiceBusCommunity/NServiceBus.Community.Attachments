@@ -1,8 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
-using NServiceBus.Attachments.Sql;
-using NServiceBus.Pipeline;
-
-class ReceiveRegistration(
+﻿class ReceiveRegistration(
     Func<Cancel, Task<SqlConnection>> connectionFactory,
     IPersister persister,
     bool useTransport,

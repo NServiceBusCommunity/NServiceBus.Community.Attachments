@@ -1,6 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-
 namespace NServiceBus.Attachments.AzureBlob
 #if Raw
     .Raw

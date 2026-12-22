@@ -1,7 +1,4 @@
-﻿using NServiceBus.Extensibility;
-using NServiceBus.Performance.TimeToBeReceived;
-
-static class ToBeReceivedHelper
+﻿static class ToBeReceivedHelper
 {
     public static TimeSpan? GetTimeToBeReceivedFromConstraint(this ContextBag extensions)
     {

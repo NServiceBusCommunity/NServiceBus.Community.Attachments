@@ -1,8 +1,3 @@
-using Microsoft.Extensions.DependencyInjection;
-using NServiceBus.Attachments.AzureBlob;
-using NServiceBus.Features;
-using NServiceBus.Logging;
-
 class AttachmentFeature :
     Feature
 {

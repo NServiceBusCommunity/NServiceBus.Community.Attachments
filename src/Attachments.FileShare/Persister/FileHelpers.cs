@@ -1,9 +1,20 @@
-static class FileHelpers
+﻿static class FileHelpers
 {
     static FileOptions fileOptions = FileOptions.Asynchronous | FileOptions.SequentialScan;
-    static int bufferSize = 1024 * 64;
 
-    public static FileStream OpenWrite(string path) =>
+    // Batches writes that arrive in small pieces, such as from a pipe
+    public const int WriteBufferSize = 1024 * 64;
+
+    // For when each write is already large, such as copying from a stream of known length
+    public const int Unbuffered = 0;
+
+    // Reads larger than the buffer bypass it, so it only serves small reads.
+    // A large buffer would be allocated in full to read a small file.
+    const int readBufferSize = 1024 * 4;
+
+    public const int CopyBufferSize = 1024 * 64;
+
+    public static FileStream OpenWrite(string path, int bufferSize) =>
         new(
             path: path,
             mode: FileMode.CreateNew,
@@ -23,20 +34,14 @@ static class FileHelpers
         }
     }
 
-    public static Stream OpenRead(string path) =>
-        new FileStream(
+    public static FileStream OpenRead(string path) =>
+        new(
             path: path,
             mode: FileMode.Open,
             access: FileAccess.Read,
             share: FileShare.Read,
-            bufferSize: bufferSize,
+            bufferSize: readBufferSize,
             options: fileOptions);
-
-    public static async Task CopyTo(Stream target, Cancel cancel, string dataFile)
-    {
-        await using var fileStream = OpenRead(dataFile);
-        await fileStream.CopyToAsync(target, bufferSize, cancel);
-    }
 
     public static void Copy(string sourceDirectory, string targetDirectory) =>
         CopyAll(new(sourceDirectory), new(targetDirectory));

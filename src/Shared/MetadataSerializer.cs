@@ -1,6 +1,4 @@
-﻿using Serializer = System.Text.Json.JsonSerializer;
-
-namespace NServiceBus.Attachments
+﻿namespace NServiceBus.Attachments
 #if FileShare
 .FileShare
 #elif Sql

@@ -1,9 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using NServiceBus.Attachments.Sql;
-using NServiceBus.Features;
-using NServiceBus.Logging;
-
-class AttachmentFeature :
+﻿class AttachmentFeature :
     Feature
 {
     static ILog log = LogManager.GetLogger("AttachmentFeature");

@@ -1,5 +1,3 @@
-using NServiceBus.Attachments;
-
 public class OutgoingAttachmentsTests
 {
     [Test]

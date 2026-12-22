@@ -31,14 +31,14 @@
         }
     }
 
+    // The same bytes a StreamWriter writes to an empty stream (the encoding's preamble, then the value),
+    // encoded straight into an array of the final size, so the data is allocated once
     public static byte[] ToBytes(this string value, Encoding encoding)
     {
-        using var stream = new MemoryStream();
-        using var writer = new StreamWriter(stream, encoding);
-        writer.Write(value);
-        writer.Flush();
-        stream.Position = 0;
-        var array = stream.ToArray();
-        return array;
+        var preamble = encoding.Preamble;
+        var bytes = new byte[preamble.Length + encoding.GetByteCount(value)];
+        preamble.CopyTo(bytes);
+        encoding.GetBytes(value, bytes.AsSpan(preamble.Length));
+        return bytes;
     }
 }

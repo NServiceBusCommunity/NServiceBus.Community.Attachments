@@ -1,7 +1,4 @@
-﻿using NServiceBus.Attachments.FileShare;
-using NServiceBus.Configuration.AdvancedExtensibility;
-
-namespace NServiceBus;
+﻿namespace NServiceBus;
 
 /// <summary>
 /// Extensions to enable and configure attachments.

@@ -44,6 +44,7 @@ src/
 ├── Shared/                     # Shared code (as a shared project, not compiled separately)
 ├── Helpers/                    # Utility library
 ├── *.Tests/                    # Test projects
+├── *.Benchmarks/               # BenchmarkDotNet benchmarks, results in docs/benchmarks.md
 └── *.Sample/                   # Sample/example projects
 ```
 

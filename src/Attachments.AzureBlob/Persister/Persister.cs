@@ -1,7 +1,3 @@
-using Azure;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-
 namespace NServiceBus.Attachments.AzureBlob
 #if Raw
     .Raw
@@ -55,20 +51,7 @@ public partial class Persister :
     {
         try
         {
-            var response = await blob.DownloadStreamingAsync(new BlobDownloadOptions(), cancel);
-            return response.Value;
-        }
-        catch (RequestFailedException exception) when (IsNotFound(exception))
-        {
-            throw NotFound(messageId, name, exception);
-        }
-    }
-
-    static async Task<BlobDownloadResult> DownloadContent(BlobClient blob, string messageId, string name, Cancel cancel)
-    {
-        try
-        {
-            var response = await blob.DownloadContentAsync(cancel);
+            var response = await blob.DownloadStreamingAsync(new(), cancel);
             return response.Value;
         }
         catch (RequestFailedException exception) when (IsNotFound(exception))
@@ -84,15 +67,15 @@ public partial class Persister :
         };
 
     static bool IsNotFound(RequestFailedException exception) =>
-        exception.ErrorCode == BlobErrorCode.BlobNotFound.ToString();
+        exception.ErrorCode == BlobErrorCode.BlobNotFound;
 
     // A write conditioned on the blob not existing fails with one of these when it does.
     static bool IsAlreadyExists(RequestFailedException exception)
     {
         var errorCode = exception.ErrorCode;
-        return errorCode == BlobErrorCode.BlobAlreadyExists.ToString() ||
-               errorCode == BlobErrorCode.ConditionNotMet.ToString() ||
-               errorCode == BlobErrorCode.TargetConditionNotMet.ToString();
+        return errorCode == BlobErrorCode.BlobAlreadyExists ||
+               errorCode == BlobErrorCode.ConditionNotMet ||
+               errorCode == BlobErrorCode.TargetConditionNotMet;
     }
 
     static Exception NotFound(string messageId, string name, Exception inner) =>

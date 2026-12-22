@@ -1,7 +1,4 @@
-﻿using NServiceBus.Attachments.FileShare;
-using NServiceBus.Pipeline;
-
-class ReceiveBehavior :
+﻿class ReceiveBehavior :
     Behavior<IInvokeHandlerContext>
 {
     IPersister persister;

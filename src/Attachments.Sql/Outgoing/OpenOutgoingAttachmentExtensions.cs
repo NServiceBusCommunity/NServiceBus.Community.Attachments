@@ -1,8 +1,3 @@
-using System.IO.Pipelines;
-using Microsoft.Data.SqlClient;
-using NServiceBus.Attachments.Sql;
-using NServiceBus.Extensibility;
-
 namespace NServiceBus;
 
 public static partial class SqlAttachmentsMessageContextExtensions

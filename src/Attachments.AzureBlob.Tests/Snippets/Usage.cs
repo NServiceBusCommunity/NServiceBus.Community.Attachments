@@ -1,5 +1,3 @@
-using Azure.Identity;
-
 // ReSharper disable UnusedVariable
 
 public class Usage
@@ -35,7 +33,7 @@ public class Usage
         #region AzureBlobTokenCredential
 
         var container = new BlobContainerClient(
-            new Uri("https://myaccount.blob.core.windows.net/attachments"),
+            new("https://myaccount.blob.core.windows.net/attachments"),
             new DefaultAzureCredential());
         configuration.EnableAttachments(container, TimeToKeep.Default);
 

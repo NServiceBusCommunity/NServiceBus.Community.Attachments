@@ -1,5 +1,3 @@
-using Microsoft.Data.SqlClient;
-
 namespace NServiceBus.Attachments.Sql
 #if Raw
     .Raw

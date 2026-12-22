@@ -1,8 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
-using NServiceBus.Attachments.Sql;
-using NServiceBus.Pipeline;
-
-class SendBehavior(Func<Cancel, Task<SqlConnection>> connectionFactory, IPersister persister, GetTimeToKeep endpointTimeToKeep)
+﻿class SendBehavior(Func<Cancel, Task<SqlConnection>> connectionFactory, IPersister persister, GetTimeToKeep endpointTimeToKeep)
     :
         Behavior<IOutgoingLogicalMessageContext>
 {

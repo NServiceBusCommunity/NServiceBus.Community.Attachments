@@ -1,8 +1,3 @@
-using System.IO.Pipelines;
-#if !Raw
-using NServiceBus.Logging;
-#endif
-
 static class PipeHelper
 {
 #if !Raw

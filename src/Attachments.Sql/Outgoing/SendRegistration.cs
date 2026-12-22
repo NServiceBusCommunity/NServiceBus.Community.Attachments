@@ -1,8 +1,4 @@
-﻿using Microsoft.Data.SqlClient;
-using NServiceBus.Attachments.Sql;
-using NServiceBus.Pipeline;
-
-class SendRegistration :
+﻿class SendRegistration :
     RegisterStep
 {
     public SendRegistration(Func<Cancel, Task<SqlConnection>> connectionFactory, IPersister persister, GetTimeToKeep timeToKeep)

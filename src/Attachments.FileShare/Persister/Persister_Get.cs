@@ -13,10 +13,8 @@ public partial class Persister
         Guard.AgainstNullOrEmpty(name);
         var attachmentDirectory = GetAttachmentDirectory(messageId, name);
         var dataFile = GetDataFile(attachmentDirectory);
-        ThrowIfFileNotFound(dataFile, messageId, name);
-        var bytes = await FileHelpers.ReadBytes(cancel, dataFile);
-        var metadata = await ReadMetadata(attachmentDirectory, cancel);
-        return new(name, bytes, metadata);
+        var bytes = await ReadData(dataFile, messageId, name, cancel);
+        return new(name, bytes, LazyMetadata(attachmentDirectory));
     }
 
     /// <inheritdoc />
@@ -26,8 +24,7 @@ public partial class Persister
         Guard.AgainstNullOrEmpty(name);
         var attachmentDirectory = GetAttachmentDirectory(messageId, name);
         var dataFile = GetDataFile(attachmentDirectory);
-        ThrowIfFileNotFound(dataFile, messageId, name);
-        var bytes = await FileHelpers.ReadBytes(cancel, dataFile);
+        var bytes = await ReadData(dataFile, messageId, name, cancel);
         return new(bytes);
     }
 
@@ -50,7 +47,15 @@ public partial class Persister
     {
         Guard.AgainstNullOrEmpty(messageId);
         Guard.AgainstNullOrEmpty(name);
-        return OpenAttachmentStream(messageId, name, cancel);
+        cancel.ThrowIfCancellationRequested();
+        try
+        {
+            return Task.FromResult(OpenAttachmentStream(messageId, name));
+        }
+        catch (Exception exception)
+        {
+            return Task.FromException<AttachmentStream>(exception);
+        }
     }
 
     /// <inheritdoc />
@@ -65,8 +70,7 @@ public partial class Persister
             var dataFile = GetDataFile(attachmentDirectory);
             var attachmentName = Directory.GetParent(dataFile)!.Name;
             var bytes = await FileHelpers.ReadBytes(cancel, dataFile);
-            var metadata = await ReadMetadata(attachmentDirectory, cancel);
-            yield return new(attachmentName, bytes, metadata);
+            yield return new(attachmentName, bytes, LazyMetadata(attachmentDirectory));
         }
     }
 
@@ -100,21 +104,15 @@ public partial class Persister
             var dataFile = GetDataFile(attachmentDirectory);
             var attachmentName = Directory.GetParent(dataFile)!.Name;
             await using var read = FileHelpers.OpenRead(dataFile);
-            var metadata = await ReadMetadata(attachmentDirectory, cancel);
-            yield return new(attachmentName, read, read.Length, metadata);
+            yield return new(attachmentName, read, read.Length, LazyMetadata(attachmentDirectory));
         }
     }
 
-    async Task<AttachmentStream> OpenAttachmentStream(
-        string messageId,
-        string name,
-        Cancel cancel = default)
+    AttachmentStream OpenAttachmentStream(string messageId, string name)
     {
         var attachmentDirectory = GetAttachmentDirectory(messageId, name);
         var dataFile = GetDataFile(attachmentDirectory);
-        ThrowIfFileNotFound(dataFile, messageId, name);
-        var metadata = await ReadMetadata(attachmentDirectory, cancel);
-        var read = FileHelpers.OpenRead(dataFile);
-        return new(name, read, read.Length, metadata);
+        var read = OpenData(dataFile, messageId, name);
+        return new(name, read, read.Length, LazyMetadata(attachmentDirectory));
     }
 }

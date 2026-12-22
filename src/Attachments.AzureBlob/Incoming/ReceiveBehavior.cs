@@ -1,7 +1,4 @@
-﻿using NServiceBus.Attachments.AzureBlob;
-using NServiceBus.Pipeline;
-
-class ReceiveBehavior :
+﻿class ReceiveBehavior :
     Behavior<IInvokeHandlerContext>
 {
     IPersister persister;

@@ -1,8 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
-using Microsoft.Data.SqlClient;
-using NServiceBus.Persistence;
-
-class StorageAccessor
+﻿class StorageAccessor
 {
     bool? hasConnectionProperty;
     PropertyInfo? connectionProperty;

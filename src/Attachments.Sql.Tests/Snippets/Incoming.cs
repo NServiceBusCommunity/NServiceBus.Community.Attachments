@@ -115,6 +115,21 @@ public class Incoming
 
     #endregion
 
+    #region GetJson
+
+    class HandlerGetJson :
+        IHandleMessages<MyMessage>
+    {
+        public async Task Handle(MyMessage message, HandlerContext context)
+        {
+            var attachments = context.Attachments();
+            var invoice = await attachments.GetJson<Invoice>("invoice", cancel: context.CancellationToken);
+            // use the invoice
+        }
+    }
+
+    #endregion
+
     #region TransferToSaga
 
     class ConvertSaga :

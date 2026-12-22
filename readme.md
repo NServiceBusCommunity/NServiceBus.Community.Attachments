@@ -49,18 +49,19 @@ Thanks to all the backing developers. Support this project by [becoming a patron
 ## Contents
 
   * [How it works](#how-it-works)
-  * [Compared to the DataBus](#compared-to-the-databus)
+  * [Compared to the claim check (formerly the DataBus)](#compared-to-the-claim-check-formerly-the-databus)
     * [Read on demand](#read-on-demand)
     * [Memory usage](#memory-usage)
     * [Variety of data APIs](#variety-of-data-apis)
+    * [API ergonomics](#api-ergonomics)
+    * [Performance](#performance)
+  * [Compared to the Azure Storage claim check (formerly the DataBus)](#compared-to-the-azure-storage-claim-check-formerly-the-databus)
+    * [Performance](#performance-1)
+  * [SQL Server performance](#sql-server-performance)
   * [SQL](#sql)
   * [FileShare](#fileshare)
   * [Azure Blob Storage](#azure-blob-storage)
-  * [Benchmarks](#benchmarks)
-    * [Hardware](#hardware)
-    * [SQL Persister](#sql-persister)
-    * [FileShare Persister](#fileshare-persister)
-    * [Key Insights](#key-insights)<!-- endToc -->
+  * [Benchmarks](#benchmarks)<!-- endToc -->
 
 
 ## NuGet packages
@@ -90,24 +91,206 @@ sequenceDiagram
 ```
 
 
-## Compared to the DataBus
+## Compared to the claim check (formerly the DataBus)
 
-This project delivers similar functionality to the [DataBus](https://docs.particular.net/nservicebus/messaging/databus/). However it does have some different behavior:
+This project delivers similar functionality to the NServiceBus [claim check](https://docs.particular.net/nservicebus/messaging/claimcheck/). NServiceBus 10 moved the DataBus out of the core package into [NServiceBus.ClaimCheck](https://www.nuget.org/packages/NServiceBus.ClaimCheck/) and renamed it the claim check, for example `DataBusProperty<T>` became `ClaimCheckProperty<T>`. Attachments behave differently in some ways, described below. The [benchmarks](/docs/benchmarks.md#compared-with-the-claim-check) compare the two.
 
 
 ### Read on demand
 
-With the DataBus all binary data is read every message received. This is irrespective of if the receiving endpoint requires that data. With NServiceBus.Attachments data is explicitly read on demand, so if data is not required there is no performance impact. NServiceBus.Attachments also supports processing all data items via an `IAsyncEnumerable`.
+With the claim check all binary data is read every message received. This is irrespective of if the receiving endpoint requires that data. With NServiceBus.Attachments data is explicitly read on demand, so if data is not required there is no performance impact. NServiceBus.Attachments also supports processing all data items via an `IAsyncEnumerable`.
 
 
 ### Memory usage
 
-With the DataBus all data items are placed into byte arrays. This means that memory needs to be allocated to store those arrays on either reading or writing. With NServiceBus.Attachments data can be streamed and processed in an async manner. This can significantly decrease the memory pressure on an endpoint.
+With the claim check each property is serialized into memory when sent, and read back and deserialized in full when received. So the whole value is in memory on both sides. With NServiceBus.Attachments data can be streamed and processed in an async manner. This can significantly decrease the memory pressure on an endpoint.
 
 
 ### Variety of data APIs
 
-With the DataBus the only interaction is via byte arrays. NServiceBus.Attachments supports reading and writing using streams, byte arrays, or string.
+The claim check stores typed message properties: a `ClaimCheckProperty<T>`, or a property matched by a convention, of any type its serializer supports. The default serializer is System.Text.Json, so a byte array is stored as base64. NServiceBus.Attachments supports reading and writing using streams, byte arrays, strings, or typed values as JSON with `AddJson` and `GetJson`, which stream the JSON to and from storage.
+
+
+### API ergonomics
+
+Sending and receiving a PDF with the claim check:
+
+```cs
+public class CreateReport : ICommand
+{
+    public ClaimCheckProperty<byte[]> Pdf { get; set; }
+}
+
+// Sending handler
+await context.Send(
+    new CreateReport
+    {
+        Pdf = new(pdfBytes)
+    });
+
+// Receiving handler. Pdf was read from storage before Handle was called
+var pdf = message.Pdf.Value;
+```
+
+And with Attachments:
+
+```cs
+public class CreateReport : ICommand;
+
+// Sending handler
+var options = new SendOptions();
+options.Attachments().AddBytes("pdf", pdfBytes);
+await context.Send(new CreateReport(), options);
+
+// Receiving handler. Nothing is read from storage until this line
+byte[] pdf = await context.Attachments().GetBytes("pdf", context.CancellationToken);
+```
+
+<table>
+<tr>
+<th width="20%"></th>
+<th width="40%">Claim check</th>
+<th width="40%">Attachments</th>
+</tr>
+<tr>
+<td>Where the data is declared</td>
+<td>A property on the message type, so message assemblies reference <code>NServiceBus.ClaimCheck</code> (unless a convention is used)</td>
+<td>Added by name to <code>SendOptions</code>, <code>PublishOptions</code> or <code>ReplyOptions</code>. Message types are unchanged</td>
+</tr>
+<tr>
+<td>Data types</td>
+<td>Any type the serializer supports, as top level properties of the message</td>
+<td>Streams, byte arrays, strings, files, and any type as JSON with <code>AddJson</code> and <code>GetJson</code></td>
+</tr>
+<tr>
+<td>Number of items</td>
+<td>Fixed by the message type</td>
+<td>Any number per message, including a number only known at runtime (<code>Add(AttachmentFactory)</code>)</td>
+</tr>
+<tr>
+<td>Reading</td>
+<td>Every property is read and deserialized before the handler runs</td>
+<td>Read when the handler asks, as bytes, a string, a stream, <code>CopyTo</code> a target stream, or one at a time with <code>ProcessStreams</code></td>
+</tr>
+<tr>
+<td>Writing large data</td>
+<td>Serialized into memory first</td>
+<td>Written to storage as it is produced, with <code>AddStream</code> and <code>System.IO.Pipelines</code></td>
+</tr>
+<tr>
+<td>Metadata</td>
+<td>None</td>
+<td>A string dictionary per attachment</td>
+</tr>
+<tr>
+<td>Lifetime</td>
+<td>Time to be received is passed to storage. <code>FileShareClaimCheck</code> never deletes files. <code>AzureClaimCheck</code> records a <code>ValidUntilUtc</code> blob metadata value when the message has one, and leaves deletion to the storage account</td>
+<td><code>timeToKeep</code> per endpoint or per attachment, and a cleanup task that deletes expired data</td>
+</tr>
+<tr>
+<td>Forwarding data to another message</td>
+<td>The value is uploaded again</td>
+<td><code>DuplicateIncoming</code> and <code>AddFromIncoming</code> copy inside the storage</td>
+</tr>
+<tr>
+<td>Reading another message's data</td>
+<td>No API for it</td>
+<td>The <code>ForMessage</code> APIs, for example <code>GetBytesForMessage</code></td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>Writes suppress the ambient transaction</td>
+<td>SQL writes can share the transport or persistence transaction, so they roll back with the handler</td>
+</tr>
+<tr>
+<td>Unit testing</td>
+<td>Set the property on the message</td>
+<td>Inject a mock for incoming attachments, and read outgoing attachments from the recorded send options</td>
+</tr>
+<tr>
+<td>Use outside of NServiceBus</td>
+<td>Not supported</td>
+<td>The Raw packages</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>File share and Azure Blob Storage, or a custom <code>IClaimCheck</code></td>
+<td>SQL Server, file share and Azure Blob Storage</td>
+</tr>
+</table>
+
+The claim check is simpler when one small value of the message belongs with the message contract: the data is a typed property, handlers do nothing to read it, and tests set the property. Attachments suit data that is large, optional for some handlers, or of a number not known at compile time. They also suit data that needs metadata, a lifetime, or forwarding to other messages.
+
+
+### Performance
+
+Compared with the file share claim check, `FileShareClaimCheck` in [NServiceBus.ClaimCheck](https://www.nuget.org/packages/NServiceBus.ClaimCheck/). Each run sends a byte array and reads it back, as a byte array with the claim check and as a stream with Attachments. The claim check also serializes the byte array to JSON as base64, so it stores a third more data. The lowest for each payload is in bold. See the [full results](/docs/benchmarks.md#fileshare-nservicebusclaimcheck).
+
+Time:
+
+| Payload | Claim check | Attachments |
+|---|---:|---:|
+| 1 KB | **0.55 ms** | 1.17 ms |
+| 100 KB | **0.72 ms** | 1.22 ms |
+| 1 MB | 2.08 ms | **1.51 ms** |
+| 10 MB | 17.9 ms | **5.23 ms** |
+
+Memory allocated:
+
+| Payload | Claim check | Attachments |
+|---|---:|---:|
+| 1 KB | 10 KB | **7 KB** |
+| 100 KB | 237 KB | **7 KB** |
+| 1 MB | 2.3 MB | **7 KB** |
+| 10 MB | 23.3 MB | **7 KB** |
+
+The claim check is faster for payloads up to 100 KB, because it writes one file where Attachments create a directory, a data file and an expiry file. From 1 MB Attachments are faster, about three times faster at 10 MB. Attachments allocate about 7 KB whatever the payload size, where from 100 KB the claim check allocates more than twice the payload.
+
+
+## Compared to the Azure Storage claim check (formerly the DataBus)
+
+The claim check for Azure Blob Storage is `AzureClaimCheck`, in [NServiceBus.DataBus.AzureBlobStorage](https://www.nuget.org/packages/NServiceBus.DataBus.AzureBlobStorage/). Version 7 of that package replaced `AzureDataBus` with `AzureClaimCheck`, but the package kept its DataBus name. The [Azure Blob Storage](/docs/azureblob.md) implementation of Attachments stores to the same service, with the same differences in behavior as [Compared to the claim check](#compared-to-the-claim-check-formerly-the-databus).
+
+
+### Performance
+
+Each run sends a byte array and reads it back, as a byte array with the claim check and as a stream with Attachments, against [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) started with `--inMemoryPersistence` on the same machine. So there is no network or disk on the storage side, and a real storage account adds a round trip to every request. The lowest for each payload is in bold. See the [full results](/docs/benchmarks.md#azure-blob-storage-nservicebusdatabusazureblobstorage).
+
+Time:
+
+| Payload | Claim check | Attachments |
+|---|---:|---:|
+| 1 KB | 1.68 ms | **1.10 ms** |
+| 100 KB | 1.79 ms | **1.34 ms** |
+| 1 MB | 9.15 ms | **5.88 ms** |
+| 10 MB | 47.6 ms | **28.9 ms** |
+
+Memory allocated:
+
+| Payload | Claim check | Attachments |
+|---|---:|---:|
+| 1 KB | 51 KB | **39 KB** |
+| 100 KB | 283 KB | **40 KB** |
+| 1 MB | 2.4 MB | **46 KB** |
+| 10 MB | 23.5 MB | **115 KB** |
+
+Attachments are faster at every payload size, and allocate at most 115 KB, where the claim check allocates more than twice the payload. The claim check also reads the whole blob into a pooled buffer before it deserializes it. The pool reuses those buffers, so they don't show in these numbers, but the whole payload is in memory on every receive.
+
+
+## SQL Server performance
+
+There is no claim check for SQL Server to compare with. Particular ships claim check storage for a file share, in NServiceBus.ClaimCheck, and for Azure Blob Storage, in NServiceBus.DataBus.AzureBlobStorage, but none for SQL Server. Without Attachments, the nearest option on SQL Server is to put the data in the message body. With the SQL Server transport the body is a column of the queue table, so the whole payload is read on every receive, and copied with the message to the audit and error queues. A byte array in a JSON message body is also stored as base64, a third larger.
+
+Each run saves a payload with the [SQL](/docs/sql.md) implementation and reads it back as a stream, against SQL Server LocalDB on the same machine. The database files are sized before each run, so the times don't include file growth. See the [full results](/docs/benchmarks.md#sql-persister).
+
+| Payload | Save | Save and read | Memory allocated, save and read |
+|---|---:|---:|---:|
+| 1 KB | 2.59 ms | 5.01 ms | 17 KB |
+| 100 KB | 3.02 ms | 6.01 ms | 26 KB |
+| 1 MB | 12.2 ms | 14.5 ms | 80 KB |
+| 10 MB | 39.0 ms | 51.2 ms | 723 KB |
+
+Memory stays well below the payload size, because the data is streamed to and from the `varbinary(max)` column.
 
 
 ## SQL
@@ -127,93 +310,7 @@ With the DataBus the only interaction is via byte arrays. NServiceBus.Attachment
 
 ## Benchmarks
 
-Benchmark results for attachment persister operations at different data sizes. Results collected using [BenchmarkDotNet](https://benchmarkdotnet.org/).
-
-
-### Hardware
-
- * BenchmarkDotNet v0.15.8, Windows 11 (10.0.26200.8037/25H2/2025Update)
- * 12th Gen Intel Core i5-12600
- * .NET 10.0.5
-
-
-### SQL Persister
-
-Uses [LocalDb](https://github.com/SimonCropp/LocalDb) with a per-benchmark isolated database.
-
-| Method | DataSize | Mean | Allocated |
-|---|---|---:|---:|
-| SaveStream | 1 KB | 15.83 ms | 25.47 KB |
-| SaveBytes | 1 KB | 12.16 ms | 24.22 KB |
-| SaveAndGetBytes | 1 KB | 15.73 ms | 42.42 KB |
-| SaveString | 1 KB | 12.20 ms | 31.27 KB |
-| SaveAndGetString | 1 KB | 17.12 ms | 54.88 KB |
-| SaveAndCopyTo | 1 KB | 15.96 ms | 169.28 KB |
-| SaveAndGetStream | 1 KB | 16.80 ms | 40.73 KB |
-| SaveStream | 100 KB | 14.66 ms | 33.52 KB |
-| SaveBytes | 100 KB | 13.10 ms | 31.50 KB |
-| SaveAndGetBytes | 100 KB | 16.46 ms | 245.75 KB |
-| SaveString | 100 KB | 12.32 ms | 42.34 KB |
-| SaveAndGetString | 100 KB | 17.44 ms | 465.50 KB |
-| SaveAndCopyTo | 100 KB | 18.85 ms | 52.74 KB |
-| SaveAndGetStream | 100 KB | 16.63 ms | 45.36 KB |
-| SaveStream | 1 MB | 34.87 ms | 83.88 KB |
-| SaveBytes | 1 MB | 36.09 ms | 75.03 KB |
-| SaveAndGetBytes | 1 MB | 39.83 ms | 2131.96 KB |
-| SaveString | 1 MB | 33.46 ms | 94.23 KB |
-| SaveAndGetString | 1 MB | 41.83 ms | 4242.59 KB |
-| SaveAndCopyTo | 1 MB | 43.12 ms | 162.23 KB |
-| SaveAndGetStream | 1 MB | 40.57 ms | 98.41 KB |
-| SaveStream | 10 MB | 228.46 ms | 855.34 KB |
-| SaveBytes | 10 MB | 233.89 ms | 681.26 KB |
-| SaveAndGetBytes | 10 MB | 251.26 ms | 21172.63 KB |
-| SaveString | 10 MB | 232.86 ms | 922.85 KB |
-| SaveAndGetString | 10 MB | 263.46 ms | 42007.71 KB |
-| SaveAndCopyTo | 10 MB | 258.50 ms | 1342.72 KB |
-| SaveAndGetStream | 10 MB | 250.11 ms | 685.62 KB |
-
-
-### FileShare Persister
-
-| Method | DataSize | Mean | Allocated |
-|---|---|---:|---:|
-| SaveStream | 1 KB | 0.61 ms | 67.70 KB |
-| SaveBytes | 1 KB | 0.64 ms | 67.70 KB |
-| SaveAndGetBytes | 1 KB | 0.81 ms | 70.39 KB |
-| SaveString | 1 KB | 1.09 ms | 138.86 KB |
-| SaveAndGetString | 1 KB | 1.56 ms | 218.89 KB |
-| SaveAndCopyTo | 1 KB | 1.07 ms | 69.57 KB |
-| SaveAndGetStream | 1 KB | 0.74 ms | 69.07 KB |
-| SaveStream | 100 KB | 0.63 ms | 3.41 KB |
-| SaveBytes | 100 KB | 0.63 ms | 3.41 KB |
-| SaveAndGetBytes | 100 KB | 0.87 ms | 105.10 KB |
-| SaveString | 100 KB | 0.93 ms | 139.13 KB |
-| SaveAndGetString | 100 KB | 1.80 ms | 627.05 KB |
-| SaveAndCopyTo | 100 KB | 1.02 ms | 5.28 KB |
-| SaveAndGetStream | 100 KB | 0.82 ms | 4.78 KB |
-| SaveStream | 1 MB | 1.04 ms | 3.41 KB |
-| SaveBytes | 1 MB | 0.91 ms | 3.41 KB |
-| SaveAndGetBytes | 1 MB | 1.19 ms | 1029.10 KB |
-| SaveString | 1 MB | 1.50 ms | 141.00 KB |
-| SaveAndGetString | 1 MB | 6.00 ms | 4361.76 KB |
-| SaveAndCopyTo | 1 MB | 1.34 ms | 5.28 KB |
-| SaveAndGetStream | 1 MB | 1.13 ms | 4.81 KB |
-| SaveStream | 10 MB | 2.86 ms | 3.41 KB |
-| SaveBytes | 10 MB | 2.82 ms | 3.41 KB |
-| SaveAndGetBytes | 10 MB | 5.90 ms | 10245.10 KB |
-| SaveString | 10 MB | 7.82 ms | 160.12 KB |
-| SaveAndGetString | 10 MB | 49.35 ms | 41705.30 KB |
-| SaveAndCopyTo | 10 MB | 5.84 ms | 5.28 KB |
-| SaveAndGetStream | 10 MB | 3.07 ms | 4.78 KB |
-
-
-### Key Insights
-
- * **FileShare is ~15-80x faster than SQL** for raw operations, as expected for local file I/O vs database round-trips.
- * **Streaming avoids double allocation on read**: At 10 MB, `SaveAndGetStream` allocates ~686 KB (SQL) / ~5 KB (FileShare), while `SaveAndGetBytes` allocates ~21 MB / ~10 MB (data copied into a byte array on top of the original).
- * **`SaveStream` keeps memory bounded**: At 10 MB, `SaveStream` allocates ~855 KB (SQL) / ~3.4 KB (FileShare), because data is streamed incrementally via `System.IO.Pipelines` with backpressure — never buffering the full payload.
- * **String round-trips are expensive**: `SaveAndGetString` at 10 MB allocates ~42 MB (SQL) / ~41 MB (FileShare) due to encoding/decoding overhead.
- * **`SaveStream` vs `SaveBytes`**: Nearly identical wall-clock time, but `SaveStream` memory stays bounded regardless of payload size.
+[Full Docs](/docs/benchmarks.md): each persister at different data sizes, and Attachments compared with the claim check.
 
 
 ## Icon

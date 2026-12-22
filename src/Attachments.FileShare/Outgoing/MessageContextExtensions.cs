@@ -1,7 +1,4 @@
-﻿using NServiceBus.Attachments.FileShare;
-using NServiceBus.Extensibility;
-
-namespace NServiceBus;
+﻿namespace NServiceBus;
 
 public static partial class FileShareAttachmentsMessageContextExtensions
 {

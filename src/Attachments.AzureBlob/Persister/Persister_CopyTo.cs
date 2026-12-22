@@ -1,5 +1,3 @@
-using Azure;
-
 namespace NServiceBus.Attachments.AzureBlob
 #if Raw
     .Raw

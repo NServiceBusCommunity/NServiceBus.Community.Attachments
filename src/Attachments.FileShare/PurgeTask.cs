@@ -1,7 +1,4 @@
-﻿using NServiceBus.Attachments.FileShare;
-using NServiceBus.Features;
-
-class PurgeTask :
+﻿class PurgeTask :
     FeatureStartupTask
 {
     IPersister persister;

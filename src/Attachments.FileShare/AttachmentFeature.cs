@@ -1,8 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using NServiceBus.Attachments.FileShare;
-using NServiceBus.Features;
-
-class AttachmentFeature :
+﻿class AttachmentFeature :
     Feature
 {
     protected override void Setup(FeatureConfigurationContext context)

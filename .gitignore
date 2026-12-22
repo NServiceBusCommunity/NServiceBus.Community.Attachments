@@ -18,5 +18,8 @@ TestResults
 /src/Attachments.Sql.Benchmarks/BenchmarkDotNet.Artifacts.Sql
 /BenchmarkDotNet.Artifacts.Sql/results
 /src/Attachments.FileShare.Benchmarks/BenchmarkDotNet.Artifacts.FileShare
+/src/Attachments.AzureBlob.Benchmarks/BenchmarkDotNet.Artifacts.AzureBlob
+*/ClaimCheckBenchmarks-*.*
+.bdn/
 .claude/settings.local.json
 *.lnk

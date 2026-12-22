@@ -24,7 +24,6 @@
     <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
     <Compile Remove="IntegrationTests\**" Condition=" '$(Configuration)' == 'Release' " />
     <Compile Remove="DtcTests\**" Condition=" '$(Configuration)' == 'Release' " />
-    <Using Include="NServiceBus.IMessageHandlerContext" Alias="HandlerContext" />
     <PackageReference Include="TUnit" />
   </ItemGroup>
 </Project>

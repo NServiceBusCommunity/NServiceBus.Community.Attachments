@@ -1,6 +1,4 @@
-﻿using System.Transactions;
-
-public static class ModuleInitializer
+﻿public static class ModuleInitializer
 {
     [ModuleInitializer]
     public static void Initialize()

@@ -1,7 +1,4 @@
-﻿using NServiceBus.Attachments.AzureBlob;
-using NServiceBus.Pipeline;
-
-class SendBehavior(IPersister persister, GetTimeToKeep endpointTimeToKeep) :
+﻿class SendBehavior(IPersister persister, GetTimeToKeep endpointTimeToKeep) :
     Behavior<IOutgoingLogicalMessageContext>
 {
     public override async Task Invoke(IOutgoingLogicalMessageContext context, Func<Task> next)

@@ -1,9 +1,4 @@
-﻿using NServiceBus.Attachments.Sql;
-using NServiceBus.Installation;
-using NServiceBus.Settings;
-using Installer = NServiceBus.Attachments.Sql.Installer;
-
-class NeedToInstallSomething(IReadOnlySettings settings) :
+﻿class NeedToInstallSomething(IReadOnlySettings settings) :
     INeedToInstallSomething
 {
     AttachmentSettings? settings = settings.GetOrDefault<AttachmentSettings?>();

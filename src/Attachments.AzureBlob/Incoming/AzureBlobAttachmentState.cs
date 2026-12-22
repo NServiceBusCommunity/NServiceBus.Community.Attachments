@@ -1,6 +1,4 @@
-﻿using NServiceBus.Attachments.AzureBlob;
-
-class AzureBlobAttachmentState
+﻿class AzureBlobAttachmentState
 {
     public readonly IPersister Persister;
 
