@@ -90,27 +90,27 @@ With the claim check the only interaction is via byte arrays. NServiceBus.Attach
 
 ### Performance
 
-Compared with the file share claim check, `FileShareClaimCheck` in [NServiceBus.ClaimCheck](https://www.nuget.org/packages/NServiceBus.ClaimCheck/). Each run sends a byte array and reads it back. The claim check also serializes the byte array to JSON as base64, so it stores a third more data. The lowest for each payload is in bold. See the [full results](/docs/benchmarks.md#fileshare-nservicebusclaimcheck).
+Compared with the file share claim check, `FileShareClaimCheck` in [NServiceBus.ClaimCheck](https://www.nuget.org/packages/NServiceBus.ClaimCheck/). Each run sends a byte array and reads it back, as a byte array with the claim check and as a stream with Attachments. The claim check also serializes the byte array to JSON as base64, so it stores a third more data. The lowest for each payload is in bold. See the [full results](/docs/benchmarks.md#fileshare-nservicebusclaimcheck).
 
 Time:
 
-| Payload | Claim check | Attachments, bytes | Attachments, stream |
-|---|---:|---:|---:|
-| 1 KB | **0.57 ms** | 1.24 ms | 1.23 ms |
-| 100 KB | **0.66 ms** | 1.27 ms | 1.31 ms |
-| 1 MB | 2.13 ms | 1.74 ms | **1.63 ms** |
-| 10 MB | 15.6 ms | 5.81 ms | **5.35 ms** |
+| Payload | Claim check | Attachments |
+|---|---:|---:|
+| 1 KB | **0.57 ms** | 1.23 ms |
+| 100 KB | **0.66 ms** | 1.31 ms |
+| 1 MB | 2.13 ms | **1.63 ms** |
+| 10 MB | 15.6 ms | **5.35 ms** |
 
 Memory allocated:
 
-| Payload | Claim check | Attachments, bytes | Attachments, stream |
-|---|---:|---:|---:|
-| 1 KB | **10 KB** | 72 KB | 95 KB |
-| 100 KB | 237 KB | 107 KB | **7 KB** |
-| 1 MB | 2.3 MB | 1.0 MB | **7 KB** |
-| 10 MB | 23.3 MB | 10.0 MB | **7 KB** |
+| Payload | Claim check | Attachments |
+|---|---:|---:|
+| 1 KB | **10 KB** | 95 KB |
+| 100 KB | 237 KB | **7 KB** |
+| 1 MB | 2.3 MB | **7 KB** |
+| 10 MB | 23.3 MB | **7 KB** |
 
-The claim check is faster for payloads up to 100 KB, because it writes one file where Attachments create a directory, a data file and an expiry file. From 1 MB Attachments are faster, about three times faster at 10 MB. From 100 KB, streaming an attachment allocates about 7 KB whatever its size, where the claim check allocates more than twice the payload.
+The claim check is faster for payloads up to 100 KB, because it writes one file where Attachments create a directory, a data file and an expiry file. From 1 MB Attachments are faster, about three times faster at 10 MB. From 100 KB, Attachments allocate about 7 KB whatever the payload size, where the claim check allocates more than twice the payload.
 
 
 ## Compared to the Azure Storage claim check (formerly the DataBus)
@@ -120,27 +120,27 @@ The claim check for Azure Blob Storage is `AzureClaimCheck`, in [NServiceBus.Dat
 
 ### Performance
 
-Each run sends a byte array and reads it back, against [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) started with `--inMemoryPersistence` on the same machine. So there is no network or disk on the storage side, and a real storage account adds a round trip to every request. The lowest for each payload is in bold. See the [full results](/docs/benchmarks.md#azure-blob-storage-nservicebusdatabusazureblobstorage).
+Each run sends a byte array and reads it back, as a byte array with the claim check and as a stream with Attachments, against [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) started with `--inMemoryPersistence` on the same machine. So there is no network or disk on the storage side, and a real storage account adds a round trip to every request. The lowest for each payload is in bold. See the [full results](/docs/benchmarks.md#azure-blob-storage-nservicebusdatabusazureblobstorage).
 
 Time:
 
-| Payload | Claim check | Attachments, bytes | Attachments, stream |
-|---|---:|---:|---:|
-| 1 KB | 1.68 ms | 1.17 ms | **1.10 ms** |
-| 100 KB | 1.79 ms | **1.32 ms** | 1.34 ms |
-| 1 MB | 9.15 ms | **3.13 ms** | 5.88 ms |
-| 10 MB | 47.6 ms | 39.9 ms | **28.9 ms** |
+| Payload | Claim check | Attachments |
+|---|---:|---:|
+| 1 KB | 1.68 ms | **1.10 ms** |
+| 100 KB | 1.79 ms | **1.34 ms** |
+| 1 MB | 9.15 ms | **5.88 ms** |
+| 10 MB | 47.6 ms | **28.9 ms** |
 
 Memory allocated:
 
-| Payload | Claim check | Attachments, bytes | Attachments, stream |
-|---|---:|---:|---:|
-| 1 KB | 51 KB | 40 KB | **39 KB** |
-| 100 KB | 283 KB | 268 KB | **40 KB** |
-| 1 MB | 2.4 MB | 1.0 MB | **46 KB** |
-| 10 MB | 23.5 MB | 10.1 MB | **115 KB** |
+| Payload | Claim check | Attachments |
+|---|---:|---:|
+| 1 KB | 51 KB | **39 KB** |
+| 100 KB | 283 KB | **40 KB** |
+| 1 MB | 2.4 MB | **46 KB** |
+| 10 MB | 23.5 MB | **115 KB** |
 
-Attachments are faster at every payload size. Streaming an attachment allocates at most 115 KB, where the claim check allocates more than twice the payload. The claim check also reads the whole blob into a pooled buffer before it deserializes it. The pool reuses those buffers, so they don't show in these numbers, but the whole payload is in memory on every receive.
+Attachments are faster at every payload size, and allocate at most 115 KB, where the claim check allocates more than twice the payload. The claim check also reads the whole blob into a pooled buffer before it deserializes it. The pool reuses those buffers, so they don't show in these numbers, but the whole payload is in memory on every receive.
 
 
 ## SQL
