@@ -9,6 +9,6 @@
             factoryMethod: _ => new SendBehavior(connectionFactory, persister, timeToKeep))
     {
         InsertAfter("MutateOutgoingMessages");
-        InsertBefore("ApplyTimeToBeReceived");
+        InsertAfter("ApplyTimeToBeReceived");
     }
 }
